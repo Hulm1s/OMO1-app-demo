@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Elektronický onboarding</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: internal HR/IT tool for a pilot of the TO-BE process
+   IDEA the TO-BE process map itself, a route every new hire travels, with the coordinator lane running beside the IT line
+   PICTURE live route of the selected onboarding: 15 stations, status per station, next steps with the role that owns them
+   COLOUR navy #0b1433 band in both themes; white or deep-navy workspace; blue #3b4fd8 active, teal #4fc1c6 done, yellow #f7e463 waiting, red #e8452c problem
+   TYPE Red Hat Display 800 + Red Hat Text
+   LAYOUT laptop: band = title, role tabs, full-width route, next-step strip; workspace two columns. 720px: route and next step side by side. phone: stacked, vertical route */
+:root{color-scheme:light dark;--navy:#0b1433;--blue:#3b4fd8;--teal:#4fc1c6;--yel:#f7e463;--red:#e8452c;
+--bg:light-dark(#fff,#0d1430);--sf:light-dark(#f3f5fb,#141c3c);--sf2:light-dark(#e8ecf8,#1c2652);--line:light-dark(#d9deee,#2a3670);--ink:light-dark(#0b1433,#eef1fb);--mut:light-dark(#525c7c,#a9b2d6);
+--okI:light-dark(#0f6f74,#7adde1);--errI:light-dark(#b0301b,#ff9580);--waitI:light-dark(#6a5600,#f7e463);--accI:light-dark(#3043c9,#a3adff);
+--okB:light-dark(#dcf3f4,#123b47);--errB:light-dark(#fde5df,#4b1e1b);--waitB:light-dark(#fcf5c8,#3b3617);--accB:light-dark(#e4e7fc,#222c70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+p{margin:0}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.top{background:var(--navy);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:24px}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4vw,46px);font-weight:800}
+.sub{color:#c3cbec;margin-top:6px;max-width:62ch}
+.whobox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#who{font-size:14px;color:#c3cbec}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:18px;padding-bottom:2px;scrollbar-width:none}
+.tab{flex:none;font:inherit;font-weight:700;color:#dfe4fb;background:transparent;border:1px solid rgba(255,255,255,.24);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
+.tab:hover{border-color:#fff}
+.tab.on{background:#fff;color:var(--navy);border-color:#fff}
+.bdg{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:13px;margin-left:8px;padding:0 6px}
+.simp{margin-top:16px;background:#16224f;border:1px solid #2c3a78;border-radius:14px;padding:16px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.simp h3{grid-column:1/-1;font-size:18px}
+.simp .ck{color:#e6eaff}
+.simp .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#e6eaff}
+.route{display:grid;gap:18px;margin-top:20px}
+.rfig{background:#111b45;border-radius:14px;padding:14px 14px 12px}
+.rhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;color:#c3cbec;font-size:14px}
+.top select{background:#1a2758;color:#fff;border-color:#35448a;max-width:100%;width:auto}
+#route svg{display:block;width:100%}
+.lb{fill:#fff;font:700 14px "Red Hat Text",sans-serif;paint-order:stroke;stroke:#111b45;stroke-width:4px}
+.ac{fill:#aab4dd;font:500 13px "Red Hat Text",sans-serif;paint-order:stroke;stroke:#111b45;stroke-width:4px}
+.pulse{animation:pl 1.7s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pl{from{opacity:.8;transform:scale(1)}to{opacity:0;transform:scale(2.3)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:0}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#aab4dd;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.next{background:#16224f;border-radius:14px;padding:18px;color:#fff}
+.next h2{font-size:clamp(26px,3vw,34px);font-weight:800}
+.next .meta{color:#c3cbec;margin:6px 0 10px}
+.next .lbl{font-size:14px;color:#aab4dd;margin:16px 0 8px}
+@media (min-width:1100px){.next .lbl{margin-top:0}}
+.nl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nl li{display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#1e2b61;border-radius:10px;padding:10px 12px}
+.nl li span{flex:1 1 220px}
+@media (min-width:640px) and (max-width:1099px){.route{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media (min-width:1100px){.next{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px;align-items:start}}
+.btn{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn:hover{border-color:var(--blue)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.tab:focus-visible,.mi:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#2f41c2}
+.btn.light{background:#fff;color:var(--navy);border-color:#fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn.ghost:hover{border-color:#fff}
+.btn.sm{min-height:40px;font-size:14px;padding:0 12px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ws{padding-block:28px 40px}
+.vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:18px}
+.vh h2{font-size:clamp(28px,3.4vw,40px);font-weight:800}
+.vh p{color:var(--mut);max-width:72ch}
+.grid2{display:grid;gap:20px}
+@media (min-width:900px){.grid2{grid-template-columns:minmax(300px,390px) minmax(0,1fr);align-items:start}}
+.col{display:grid;gap:20px;align-content:start}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{font-size:21px;font-weight:800}
+.card h4{font-size:17px;font-weight:800;margin:18px 0 8px}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.tags{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;color:var(--accI);background:var(--accB);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--sf2);color:var(--mut)}
+.chip.ok{background:var(--okB);color:var(--okI)}
+.chip.err{background:var(--errB);color:var(--errI)}
+.chip.wait{background:var(--waitB);color:var(--waitI)}
+.chip.acc{background:var(--accB);color:var(--accI)}
+.mut{color:var(--mut)}
+.sm{font-size:14px}
+.cnt{font:700 14px "Red Hat Text",sans-serif;color:var(--mut);margin-left:6px}
+.task{border-top:1px solid var(--line);padding:14px 0 4px}
+.task:first-of-type{border-top:0;padding-top:4px}
+.th{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.alert{border-radius:10px;padding:12px 14px;margin:0 0 12px;font-size:15px;border:1px solid var(--line)}
+.alert.err{background:var(--errB);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.alert.wait{background:var(--waitB);border-color:color-mix(in srgb,#c9a800 45%,transparent)}
+.alert.ok{background:var(--okB);border-color:color-mix(in srgb,var(--teal) 55%,transparent)}
+.alert .btn{margin-top:8px}
+.note{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.lk{flex:none;margin-top:3px;color:var(--mut)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 18px;margin:0 0 12px}
+.dl div{display:grid;gap:1px}
+.dl dt{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.dl dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.step h4{margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sd{width:12px;height:12px;border-radius:50%;flex:none;background:var(--line)}
+.sd.ok{background:var(--teal)}.sd.act{background:var(--blue)}.sd.wait{background:var(--yel)}.sd.err{background:var(--red)}
+.frm{display:grid;gap:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.f{display:grid;gap:5px;font-size:14px;font-weight:500;align-content:start}
+input:not([type=checkbox]),select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:9px;background:var(--bg);color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--blue) 40%,transparent);outline-offset:1px;border-color:var(--blue)}
+input[disabled],select[disabled]{background:var(--sf2);color:var(--mut)}
+.f.bad input,.f.bad select{border-color:var(--red);background:var(--errB)}
+.msg{color:var(--errI);font-size:14px;font-weight:500}
+.msg:empty{display:none}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+.ck input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--blue)}
+.ck.bad{color:var(--errI)}
+.req{color:var(--errI);font-style:normal}
+.f.dis{opacity:.7}
+code{font-size:14px;background:var(--sf2);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.ml{display:grid;gap:4px;margin-top:10px}
+.mi{text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:10px;padding:10px 12px;cursor:pointer;display:grid;gap:2px;width:100%}
+.mi:hover{background:var(--sf2)}
+.mi.on{background:var(--accB);border-color:color-mix(in srgb,var(--blue) 40%,transparent)}
+.mi .r1{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.mi.un b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:8px;vertical-align:2px}
+.mail p{margin:0 0 12px;max-width:68ch}
+.url{font-size:14px;color:var(--accI);overflow-wrap:anywhere}
+.qf fieldset{border:0;padding:0;margin:20px 0 0}
+.qf legend{font:800 18px "Red Hat Display",sans-serif;letter-spacing:-.02em;margin-bottom:10px;padding:0}
+.qg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 16px}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px 16px;background:var(--bg);border:1px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;padding:12px;margin-top:14px}
+.pre div{display:grid;gap:1px}
+.pre dt{font-size:13px;color:var(--mut)}
+.pre dd{margin:0;font-weight:700}
+.demo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--mut)}
+.res{text-align:left}
+.res h3{font-size:26px;margin-bottom:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .l{font-weight:700}
+.kpi .v{font:800 clamp(30px,3.4vw,42px)/1 "Red Hat Display",sans-serif;letter-spacing:-.02em;margin:8px 0 6px;white-space:nowrap}
+.kpi.ok .v{color:var(--okI)}.kpi.bad .v{color:var(--errI)}
+.kpi .d{font-size:13px;color:var(--mut)}
+.bars{display:grid;gap:8px;margin-top:12px}
+.br{display:grid;grid-template-columns:minmax(6em,10em) minmax(0,1fr) max-content;gap:10px;align-items:center;font-size:14px}
+.bt{height:16px;background:var(--sf2);border-radius:4px;overflow:hidden}
+.bt i{display:block;height:100%;background:var(--teal);border-radius:4px}
+.bt i.open{background:repeating-linear-gradient(135deg,var(--blue) 0 6px,color-mix(in srgb,var(--blue) 70%,transparent) 6px 12px)}
+.bv{font-variant-numeric:tabular-nums;white-space:nowrap}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));gap:10px;margin-top:12px}
+.stages div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stages b{display:block;font:800 28px "Red Hat Display",sans-serif}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;white-space:nowrap}
+td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr[data-act]{cursor:pointer}
+tbody tr[data-act]:hover td{background:var(--sf2)}
+tr.sel td{background:var(--accB)}
+.foot{font-size:13px;color:var(--mut);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:9;width:min(420px,calc(100vw - 32px))}
+.toast{background:#0b1433;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.22);font-size:15px;border:1px solid #2c3a78}
+.toast.err{background:#5b1b12;border-color:#8c2c1d}
+@media (max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 2px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+</style>
+</head>
+<body>
+
+<header class="top pad"><div class="in">
+  <div class="hrow">
+    <div><h1>Elektronický onboarding</h1><p class="sub">Zajištění formálních náležitostí a technické připravenosti nového zaměstnance podle TO-BE modelu (Ú4) a požadavků Ú5.</p></div>
+    <div class="whobox"><span id="who"></span><button class="btn ghost sm" data-act="sim" id="simBtn">Simulace</button></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Role"></nav>
+  <div id="sim" class="simp" hidden></div>
+  <div id="band">
+    <div class="route">
+      <div class="rfig">
+        <div class="rhead"><label for="pick">Průběh nástupu</label><select id="pick"></select></div>
+        <div id="route"></div>
+        <div class="legend"><span><i style="background:#4fc1c6"></i>hotovo</span><span><i style="background:#3b4fd8"></i>na řadě</span><span><i style="background:#f7e463"></i>čeká</span><span><i style="background:#e8452c"></i>problém</span><span><i style="border:2px solid #aab4dd"></i>zatím ne</span></div>
+      </div>
+      <div id="next" class="next"></div>
+    </div>
+  </div>
+</div></header>
+<main class="ws pad"><div class="in" id="ws"></div></main>
+<p class="foot pad"><span class="in" style="display:block">Ukázková data, smyšlené osoby. HRIS, helpdesk, sdílený kalendář, adresářová služba a e-maily jsou v prototypu simulované; data zůstávají jen ve vašem prohlížeči.</span></p>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const LS='onb-demo-v1', DAY=864e5, BOZP='BOZP a orientace', TRN='Školení k systémům';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pad2=n=>String(n).padStart(2,'0');
+const iso=ts=>{const d=new Date(ts);return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
+const dts=ymd=>{const [y,m,d]=String(ymd).split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const day0=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
+const fd=x=>{const d=new Date(typeof x==='string'?dts(x):x);return `${d.getDate()}. ${d.getMonth()+1}. ${d.getFullYear()}`};
+const ft=x=>{const d=new Date(x);return `${d.getHours()}:${pad2(d.getMinutes())}`};
+const fdt=x=>fd(x)+' '+ft(x);
+const pl=(n,a,b,c)=>n===1?a:(n>=2&&n<=4)?b:c;
+const slug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const tok=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);
+const sn=()=>'SN'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(36).toUpperCase().padStart(2,'0')).join('').slice(0,8);
+const LOCK='<svg class="lk" viewBox="0 0 16 16" width="14" height="14" role="img" aria-label="uloženo šifrovaně"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const MODEL={'Notebook':'Lenovo ThinkPad T14 Gen 5','Notebook výkonný':'Dell Precision 5490','Monitor':'Dell P2425H 24″','Dokovací stanice':'Lenovo ThinkPad USB-C Dock','Headset':'Jabra Evolve2 50','Mobilní telefon':'Samsung Galaxy A55','Pracovní stanice':'Apple Mac Studio','Grafický tablet':'Wacom Intuos Pro L','Kalibrovaný monitor':'EIZO ColorEdge CS2740'};
+const POJ={'111':'111 – Všeobecná zdravotní pojišťovna','201':'201 – Vojenská zdravotní pojišťovna','205':'205 – Česká průmyslová zdravotní pojišťovna','207':'207 – Oborová zdravotní pojišťovna','209':'209 – Zaměstnanecká pojišťovna Škoda','211':'211 – Zdravotní pojišťovna ministerstva vnitra','213':'213 – RBP, zdravotní pojišťovna'};
+const BANKS='0100 0300 0600 0710 0800 2010 2060 2070 2100 2250 2260 2275 2600 2700 3030 3050 3060 3500 4000 4300 5500 5800 6000 6100 6200 6210 6300 6363 6700 6800 7910 7950 7960 7970 7990 8030 8040 8060 8090 8150 8190 8198 8199 8200 8220 8250 8255 8265 8500'.split(' ');
+const F=[
+ {k:'narozeni',l:'Datum narození',t:'date',sec:'Osobní údaje'},
+ {k:'rc',l:'Rodné číslo',ph:'990512/1234',im:'numeric',sec:'Osobní údaje'},
+ {k:'ulice',l:'Ulice a číslo popisné',ph:'Korunní 1250/48',ac:'street-address',sec:'Adresa trvalého bydliště'},
+ {k:'obec',l:'Obec',ph:'Praha 2',ac:'address-level2',sec:'Adresa trvalého bydliště'},
+ {k:'psc',l:'PSČ',ph:'120 00',im:'numeric',ac:'postal-code',sec:'Adresa trvalého bydliště'},
+ {k:'telefon',l:'Telefon',t:'tel',ph:'+420 601 234 567',ac:'tel',sec:'Kontakty'},
+ {k:'email',l:'Osobní e-mail',t:'email',ac:'email',sec:'Kontakty'},
+ {k:'ucet',l:'Číslo účtu',ph:'19-2000145399/0800',sec:'Bankovní spojení a zdravotní pojištění'},
+ {k:'pojistovna',l:'Zdravotní pojišťovna',t:'select',sec:'Bankovní spojení a zdravotní pojištění'},
+ {k:'gdpr',l:'Beru na vědomí informace o zpracování osobních údajů (GDPR)',t:'check',sec:'Souhlas'}
+];
+const fl=k=>(F.find(x=>x.k===k)||{}).l||k;
+const ROLES=[['HR','HR'],['IT','IT'],['Koordinátor','Koordinátor'],['Vlastník','Vlastník procesu'],['Zaměstnanec','Nový zaměstnanec']];
+const ROLE_W={HR:'W1',IT:'W2','Koordinátor':'W3','Vlastník':'W5','Zaměstnanec':'zam'};
+const ROLE_NAME={HR:'HR',IT:'IT','Koordinátor':'koordinátor','Vlastník':'vlastník procesu','Zaměstnanec':'nový zaměstnanec'};
+const QK={'rozpracovaný':'acc','odeslaný':'acc','k opravě':'err','schválený':'ok'};
+const TK={'nový':'acc','čeká na dodání':'wait','připraveno':'ok','předáno':'ok'};
+const EK={'pozváno':'wait','potvrzeno':'acc','odmítnuto':'err','absolvováno':'ok'};
+const SK={'odkaz odeslán':'acc','údaje uloženy':'acc','dokončen':'ok'};
+const SAMPLE={narozeni:'1997-04-04',rc:'970404/1050',ulice:'Sokolská 1590/32',obec:'Praha 2',psc:'120 00',telefon:'+420 605 287 341',ucet:'9228916518/5500',pojistovna:'201',gdpr:true};
+
+let S=null, KEY=null;
+const QM={}, EM={};
+const ui={role:'HR',sel:null,mailbox:null,mail:null,q:null,qDone:null,edit:false,retForm:false,itAll:false,simOpen:false,resetArm:false,auditEmp:''};
+const now=()=>Date.now()+(S?S.clock:0);
+
+/* ---------- lookups ---------- */
+const emp=id=>S.emps.find(e=>e.id===id);
+const qOf=e=>S.qs.find(q=>q.emp===e.id);
+const tOf=e=>S.tickets.find(t=>t.emp===e.id);
+const tk=id=>S.tickets.find(t=>t.id===id);
+const evOf=(e,typ)=>S.events.find(v=>v.emp===e.id&&v.typ===typ);
+const posOf=id=>S.pos.find(p=>p.id===id)||{nazev:'—',oddeleni:'—'};
+const pkgOf=id=>S.pkgs.find(b=>b.id===id);
+const pkgFor=e=>{const p=posOf(e.pozice);return p.bal?pkgOf(p.bal):null};
+const wk=id=>S.workers.find(w=>w.id===id);
+const wname=id=>id==='sys'?'Systém':id==='zam'?'Nový zaměstnanec':(w=>w?w.jmeno+' '+w.prijmeni:id)(wk(id));
+const nm=e=>e.jmeno+' '+e.prijmeni;
+const devsOf=t=>S.devices.filter(d=>d.ticket===t.id);
+const me=()=>ROLE_W[ui.role];
+const expired=q=>q&&q.stav!=='schválený'&&!q.tokenUsed&&now()>q.platnost;
+const chip=(t,k)=>`<span class="chip ${k||''}">${esc(t)}</span>`;
+const tag=s=>`<span class="tag">${s}</span>`;
+const inDays=ymd=>{const n=Math.round((dts(ymd)-day0(now()))/DAY);return n===0?'dnes':n===1?'zítra':n>1?`za ${n} ${pl(n,'den','dny','dní')}`:n===-1?'včera':`před ${-n} ${pl(-n,'dnem','dny','dny')}`};
+const ago=ts=>{const m=Math.round((now()-ts)/6e4);if(m<1)return'právě teď';if(m<60)return`před ${m} min`;if(m<1440)return`před ${Math.round(m/60)} h`;return fdt(ts)};
+const dur=ms=>ms==null?'—':ms<DAY?(ms/36e5).toFixed(1).replace('.',',')+' h':(ms/DAY).toFixed(1).replace('.',',')+' dne';
+const pct=x=>x==null?'—':Math.round(x*100)+' %';
+
+/* ---------- storage, crypto (NFR02) ---------- */
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+const b64=u=>btoa(String.fromCharCode(...u));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function initCrypto(){
+  try{
+    if(!crypto.subtle) throw 0;
+    if(S.key) KEY=await crypto.subtle.importKey('jwk',S.key,{name:'AES-GCM'},true,['encrypt','decrypt']);
+    else{KEY=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);S.key=await crypto.subtle.exportKey('jwk',KEY)}
+  }catch(e){KEY=null}
+}
+async function enc(text){
+  if(!KEY) return {plain:text};
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(text));
+  return {iv:b64(iv),ct:b64(new Uint8Array(ct))};
+}
+async function dec(o){
+  if(!o) return 'null';
+  if('plain' in o) return o.plain;
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},KEY,unb64(o.ct));
+  return new TextDecoder().decode(pt);
+}
+async function hydrate(){
+  for(const e of S.emps){
+    if(e.secPlain){e.sec=await enc(JSON.stringify(e.secPlain));delete e.secPlain}
+    if(e.sec){try{EM[e.id]=JSON.parse(await dec(e.sec))}catch(x){EM[e.id]={err:1}}}
+  }
+  for(const q of S.qs){
+    if(q.plain){q.blob=await enc(JSON.stringify(q.plain));delete q.plain}
+    try{QM[q.id]=q.blob?JSON.parse(await dec(q.blob))||{}:{}}catch(x){QM[q.id]={}}
+  }
+}
+async function qset(q,patch){QM[q.id]={...(QM[q.id]||{}),...patch};q.blob=await enc(JSON.stringify(QM[q.id]));save()}
+async function eset(e,sec){EM[e.id]=sec;e.sec=await enc(JSON.stringify(sec));save()}
+
+/* ---------- logs (NFR05, NFR09) ---------- */
+function aud(obj,id,pole,puv,nova,kdo,empId){S.audit.push({ts:now(),kdo:kdo||me(),obj,id,pole,puv:String(puv??''),nova:String(nova??''),emp:empId});if(S.audit.length>800)S.audit.shift()}
+function log(sys,call,res,ms){S.api.push({ts:now(),sys,call,res,ms:Math.round(ms)});if(S.api.length>400)S.api.shift()}
+function notify(role,empId,text){S.notifs.push({id:'N'+(++S.seq.n),role,emp:empId,text,ts:now(),read:false});toast(`Upozornění pro ${ROLE_NAME[role]}: ${text}`)}
+function mail(e,kind,subj,body,ref,from){S.mails.push({id:'M'+(++S.seq.m),to:e.email,emp:e.id,kind,subj,body,ref,from:from||'Personální oddělení <nastupy@firma.example>',ts:now(),read:false});log('E-mail',`SMTP → ${e.email}: ${subj}`,'250 OK',30+Math.random()*40)}
+async function api(sys,call,down,ok='200 OK'){
+  for(let i=1;i<=3;i++){
+    const t0=performance.now();await sleep(down?150:80+Math.random()*150);
+    const ms=performance.now()-t0;
+    if(down){log(sys,call,i<3?`503 – pokus ${i}/3, opakuji`:'503 – 3 pokusy selhaly',ms);continue}
+    log(sys,call,ok,ms);return true;
+  }
+  return false;
+}
+function toast(msg,kind){const d=document.createElement('div');d.className='toast '+(kind||'');d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),5200)}
+
+/* ---------- validation (FR03, 5.1) ---------- */
+function rcCheck(rc,dob){
+  const m=String(rc).replace(/\s/g,'').match(/^(\d{2})(\d{2})(\d{2})\/?(\d{3,4})$/);
+  if(!m) return 'Rodné číslo zadejte ve tvaru 990512/1234.';
+  const yy=+m[1];let mm=+m[2];const dd=+m[3];
+  if(m[4].length===3){if(yy>=54) return 'Rodné číslo musí mít za lomítkem 4 číslice.'}
+  else{const all=m[1]+m[2]+m[3]+m[4];const n=Number(all),f9=Number(all.slice(0,9));if(n%11!==0&&!(f9%11===10&&all[9]==='0')) return 'Rodné číslo nemá platný kontrolní součet – zkontrolujte číslice.'}
+  if(mm>70)mm-=70;else if(mm>50)mm-=50;else if(mm>20)mm-=20;
+  const year=m[4].length===3?1900+yy:(yy<54?2000+yy:1900+yy);
+  const dt=new Date(year,mm-1,dd);
+  if(dt.getMonth()!==mm-1||dt.getDate()!==dd) return 'Rodné číslo obsahuje neplatné datum.';
+  if(dob){const [Y,M,D]=dob.split('-').map(Number);if(Y!==year||M!==mm||D!==dd) return 'Rodné číslo neodpovídá datu narození.'}
+  return '';
+}
+function accCheck(v){
+  const m=String(v).replace(/\s/g,'').match(/^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/);
+  if(!m) return 'Číslo účtu zadejte ve tvaru 19-2000145399/0800 (předčíslí je nepovinné).';
+  const w=(s,W)=>s.padStart(W.length,'0').split('').reduce((a,c,i)=>a+Number(c)*W[i],0)%11===0;
+  if(m[1]&&!w(m[1],[10,5,8,4,2,1])) return 'Předčíslí účtu neprošlo kontrolou modulo 11.';
+  if(!w(m[2],[6,3,7,9,10,5,8,4,2,1])) return 'Číslo účtu neprošlo kontrolou modulo 11 – zkontrolujte číslice.';
+  if(!BANKS.includes(m[3])) return `Kód banky ${m[3]} neexistuje.`;
+  return '';
+}
+function validate(d,nastup){
+  const e=[],add=(field,message)=>e.push({field,message});
+  F.forEach(f=>{if(f.t==='check'?!d[f.k]:!String(d[f.k]??'').trim()) add(f.k,'Povinné pole není vyplněné.')});
+  const has=k=>!e.some(x=>x.field===k);
+  if(has('narozeni')){const age=(dts(nastup)-dts(d.narozeni))/(365.25*DAY);if(!(age>=15&&age<80)) add('narozeni','Datum narození není věrohodné – k datu nástupu musí být 15 až 80 let.')}
+  if(has('rc')){const m=rcCheck(d.rc,d.narozeni);if(m) add('rc',m)}
+  if(has('psc')&&!/^[1-7]\d{2} ?\d{2}$/.test(d.psc.trim())) add('psc','PSČ má 5 číslic, například 120 00.');
+  if(has('email')&&!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(d.email.trim())) add('email','E-mail není ve správném tvaru, například jana.novakova@example.cz.');
+  if(has('telefon')&&!/^(\+420 ?)?[1-9]\d{2} ?\d{3} ?\d{3}$/.test(d.telefon.trim())) add('telefon','Telefon zadejte jako +420 601 234 567.');
+  if(has('ucet')){const m=accCheck(d.ucet);if(m) add('ucet',m)}
+  return e;
+}
+
+/* ---------- e-mail texts ---------- */
+const linkBody=(e,q)=>`Dobrý den,\n\ntěšíme se na váš nástup na pozici ${posOf(e.pozice).nazev} dne ${fd(e.nastup)}. Před nástupem prosím vyplňte krátký elektronický dotazník, zabere asi 10 minut.\n\nOdkaz je určený jen vám, platí 7 dní (do ${fdt(q.platnost)}) a dotazník přes něj odešlete jednou.\n\nHana Nováková\npersonální oddělení`;
+const corrBody=(e,q,items)=>`Dobrý den,\n\npři kontrole dotazníku jsme narazili na údaje, které je potřeba opravit:\n\n${items.map(i=>'• '+fl(i.pole)+': '+i.popis).join('\n')}\n\nV dotazníku půjdou upravit jen tato pole. Odkaz platí do ${fdt(q.platnost)}.\n\nHana Nováková\npersonální oddělení`;
+const okBody=e=>`Dobrý den,\n\nvaše údaje jsou v pořádku a jsou uložené v personálním systému. Brzy vám přijde pozvánka na první den a informace k převzetí techniky.\n\nPersonální oddělení`;
+const invBody=(e,v)=>`Dobrý den,\n\nzvu vás na školení BOZP a seznámení s pracovištěm v první den nástupu.\n\nTermín: ${fdt(v.termin)}\nMísto: ${v.misto}\nVede: ${wname(v.koord)}\n\nPotvrďte prosím termín v pozvánce.`;
+const readyBody=(e,t)=>`Dobrý den,\n\nvaše technika i přístupy jsou připravené. Vyzvednete si je v den nástupu od 8:30 na IT podpoře (budova A, 2. patro, místnost 214).\n\nPřihlašovací jméno: ${t.login}\nHeslo nastavíte při prvním přihlášení na místě.\n\nIT podpora`;
+
+/* ---------- seed ---------- */
+function seed(){
+  const T=Date.now(),H=36e5;
+  const at=(dd,h,m=0)=>{const z=new Date(T+dd*DAY);z.setHours(h,m,0,0);return z.getTime()};
+  const s={v:1,clock:0,ui:{role:'HR',sel:'E5'},seq:{e:7,t:1000,n:0,m:0,v:0,c:0},set:{auto:false,dHRIS:false,dHD:false,dDIR:false},
+    workers:[{id:'W1',jmeno:'Hana',prijmeni:'Nováková',role:'HR'},{id:'W2',jmeno:'Petr',prijmeni:'Svoboda',role:'IT'},{id:'W3',jmeno:'Lucie',prijmeni:'Dvořáková',role:'koordinátor'},{id:'W4',jmeno:'Tomáš',prijmeni:'Marek',role:'koordinátor'},{id:'W5',jmeno:'Martin',prijmeni:'Král',role:'vlastník procesu'}],
+    pkgs:[{id:'B1',nazev:'Kancelář',zar:['Notebook','Monitor','Dokovací stanice','Headset'],std:true},{id:'B2',nazev:'Vývoj',zar:['Notebook výkonný','Monitor','Monitor','Dokovací stanice','Headset'],std:true},{id:'B3',nazev:'Obchod – mobilní',zar:['Notebook','Mobilní telefon','Headset'],std:true},{id:'B4',nazev:'Grafika – na míru',zar:['Pracovní stanice','Grafický tablet','Kalibrovaný monitor'],std:false}],
+    pos:[{id:'P1',nazev:'Účetní',oddeleni:'Finance',bal:'B1'},{id:'P2',nazev:'Vývojář/ka',oddeleni:'Vývoj software',bal:'B2'},{id:'P3',nazev:'Obchodní zástupce',oddeleni:'Obchod',bal:'B3'},{id:'P4',nazev:'Grafik/grafička',oddeleni:'Marketing',bal:'B4'},{id:'P5',nazev:'Asistent/ka provozu',oddeleni:'Provoz',bal:null}],
+    devices:[],emps:[],qs:[],corr:[],tickets:[],accounts:[],events:[],mails:[],notifs:[],audit:[],api:[]};
+  const prevS=S;S=s;
+  const A=(ts,kdo,obj,id,pole,puv,nova,e)=>s.audit.push({ts,kdo,obj,id,pole,puv,nova,emp:e});
+  const AP=(ts,sys,call,res,ms)=>s.api.push({ts,sys,call,res,ms});
+  const ML=(ts,e,kind,subj,body,ref,read=true,from)=>s.mails.push({id:'M'+(++s.seq.m),ts,to:e.email,emp:e.id,kind,subj,body,ref,read,from:from||'Personální oddělení <nastupy@firma.example>'});
+  let inv=1000;
+  const dev=(typ,stav='sklad',ticket=null)=>{const d={inv:'INV-'+(++inv),typ,model:MODEL[typ],sn:sn(),stav,ticket};s.devices.push(d);return d};
+  [['Notebook',5],['Notebook výkonný',3],['Monitor',8],['Dokovací stanice',5],['Headset',8],['Mobilní telefon',3]].forEach(([t,n])=>{for(let i=0;i<n;i++)dev(t)});
+  const issue=(t,stav)=>pkgOf(t.balicek).zar.forEach(typ=>{const d=s.devices.find(x=>x.typ===typ&&!x.ticket);d.ticket=t.id;d.stav=stav});
+  const P=(id,jmeno,prijmeni,pozice,nd,d)=>{const e={id,jmeno,prijmeni,email:`${slug(jmeno)}.${slug(prijmeni)}@example.cz`,pozice,nastup:iso(T+nd*DAY),stav:'odkaz odeslán',narozeni:null,telefon:null,pojistovna:null,vytvoreno:0,ulozeno:null,dokonceno:null,zadostOdkaz:null,hrisChyba:false,ticketChyba:false,_d:d};s.emps.push(e);return e};
+  const Q=(e,sent)=>{const q={id:'Q'+e.id.slice(1),emp:e.id,token:tok(),platnost:sent+7*DAY,odeslano:null,stav:'rozpracovaný',opravy:0,zadost:false,chyby:[],opravitPole:[],tokenUsed:false,kontrolaMs:null};s.qs.push(q);e.vytvoreno=sent;
+    A(sent,'W1','Zaměstnanec',e.id,'záznam','','založen v HRIS (totožnost ověřena)',e.id);AP(sent,'HRIS','POST /employees','201 Created',150);
+    ML(sent,e,'link','Vítejte! Vyplňte prosím vstupní dotazník',linkBody(e,q),q.token,true);return q};
+  const SUB=(q,ts,ms)=>{q.odeslano=ts;q.tokenUsed=true;q.stav='schválený';q.kontrolaMs=ms;A(ts,'zam','E-dotazník',q.id,'stav','rozpracovaný','odeslaný',q.emp);A(ts+ms,'sys','E-dotazník',q.id,'stav','odeslaný','schválený',q.emp);AP(ts+ms,'Formulářová služba',`POST /questionnaires/${q.id}/validate`,'200 OK · valid',ms)};
+  const SAVE=(e,ts,read=true)=>{const d=e._d;Object.assign(e,{narozeni:d.narozeni,telefon:d.telefon,pojistovna:d.poj,ulozeno:ts,stav:'údaje uloženy'});e.secPlain={rc:d.rc,ucet:d.ucet,adresa:d.adresa};delete e._d;
+    A(ts,'sys','Zaměstnanec',e.id,'stav nástupu','odkaz odeslán','údaje uloženy',e.id);AP(ts,'HRIS',`PUT /employees/${e.id}`,'200 OK',160);ML(ts,e,'ok','Dotazník jsme přijali',okBody(e),null,read)};
+  const TKT=(e,ts,zp)=>{const b=pkgFor(e);const t={id:'T'+(++s.seq.t),emp:e.id,balicek:b?b.id:null,standardni:!!(b&&b.std),resitel:'W2',stav:'nový',vytvoreno:ts,zpozdeni:zp,rucne:false,overeno:null,ucty:null,technika:null,objednano:null,pripraveno:null,predano:null,vraceno:null,vraceni:0,login:'',chybi:[],autoChyba:false};s.tickets.push(t);
+    A(ts,'sys','IT ticket',t.id,'stav','','nový',e.id);A(ts,'sys','IT ticket',t.id,'balíček','',(b?b.nazev:'bez balíčku')+(t.standardni?' (standardní)':' (nestandardní)'),e.id);AP(ts,'Helpdesk','POST /tickets','201 Created',170);return t};
+  const ACC=(e,t,ts)=>{const login=`${slug(e.jmeno)}.${slug(e.prijmeni)}`;t.login=login;t.ucty=ts;t.overeno=t.overeno||ts-15*6e4;
+    ['Doména (AD)','E-mail'].forEach(sys=>s.accounts.push({id:'U'+(s.accounts.length+1),emp:e.id,system:sys,login:sys==='E-mail'?login+'@firma.example':login,zalozeno:ts,zpusob:'ručně',stav:'aktivní od '+fd(e.nastup)}));
+    A(t.overeno,'W2','IT ticket',t.id,'údaje pro účty','','potvrzeno',e.id);A(ts,'W2','IT ticket',t.id,'přihlašovací jméno','',login,e.id)};
+  const EV=(e,typ,termin,stav,o={})=>{const v={id:'V'+(++s.seq.v),emp:e.id,typ,termin,misto:typ===BOZP?'Recepce, budova A – zasedačka 1.02':'Školicí místnost 2.10',koord:o.koord||'W3',stav,absolvovano:o.abs||null,presunuto:o.pres||0};s.events.push(v);return v};
+  const READY=(e,t,ts)=>{t.technika=ts;t.pripraveno=ts;t.stav='připraveno';A(ts,'W2','IT ticket',t.id,'stav','nový','připraveno',e.id);ML(ts,e,'ready','Vaše technika je připravená',readyBody(e,t),null,true,'IT podpora <it@firma.example>')};
+  const HAND=(e,t,ts)=>{t.predano=ts;t.stav='předáno';devsOf(t).forEach(d=>d.stav='vydáno');A(ts,'W2','IT ticket',t.id,'stav','připraveno','předáno',e.id)};
+  const DONE=(e,trTs,ts)=>{EV(e,TRN,trTs,'absolvováno',{abs:trTs+90*6e4});e.stav='dokončen';e.dokonceno=ts;A(ts,'W3','Zaměstnanec',e.id,'stav nástupu','údaje uložené','dokončen',e.id)};
+  const INV=(e,v,ts,read=true)=>ML(ts,e,'invite','Pozvánka: BOZP a seznámení s pracovištěm',invBody(e,v),v.id,read,'Lucie Dvořáková <kalendar@firma.example>');
+
+  // 1 – dokončený nástup, napoprvé
+  const e1=P('E1','Ondřej','Beneš','P2',-24,{narozeni:'1994-03-15',rc:'940315/4310',ucet:'1022121676/0800',adresa:'Lidická 1871/12, 602 00 Brno',telefon:'+420 604 118 237',poj:'111'});
+  let q=Q(e1,at(-31,10));SUB(q,at(-30,19,40),420);SAVE(e1,at(-30,19,41));let t=TKT(e1,at(-30,19,41)+900,900);
+  ACC(e1,t,at(-29,9,25));issue(t,'sklad');READY(e1,t,at(-27,14));HAND(e1,t,at(-24,9,30));
+  let v=EV(e1,BOZP,at(-24,8),'absolvováno',{abs:at(-24,10)});INV(e1,v,at(-29,11));DONE(e1,at(-23,13),at(-23,15));
+  // 2 – dokončený, jedna oprava dotazníku
+  const e2=P('E2','Eva','Horáková','P3',-17,{narozeni:'1991-07-02',rc:'915702/1885',ucet:'1803729684/0100',adresa:'Masarykova 455, 664 34 Kuřim',telefon:'+420 731 552 904',poj:'211'});
+  q=Q(e2,at(-23,9));q.odeslano=at(-22,21,5);A(q.odeslano,'zam','E-dotazník',q.id,'stav','rozpracovaný','odeslaný',e2.id);A(q.odeslano+380,'sys','E-dotazník',q.id,'stav','odeslaný','k opravě',e2.id);AP(q.odeslano+380,'Formulářová služba',`POST /questionnaires/${q.id}/validate`,'200 OK · 1 chyba',380);
+  s.corr.push({id:'C'+(++s.seq.c),q:q.id,pole:'ucet',popis:'Číslo účtu neprošlo kontrolou modulo 11 – zkontrolujte číslice.',vytvoril:'W1',vytvoreno:at(-21,8,40),opraveno:at(-21,18,12)});
+  q.opravy=1;q.token=tok();A(at(-21,8,40),'W1','E-dotazník',q.id,'žádost o opravu','','Číslo účtu',e2.id);ML(at(-21,8,40),e2,'correction','Prosíme o opravu údajů v dotazníku',corrBody(e2,{platnost:at(-14,8,40)},[{pole:'ucet',popis:'Číslo účtu neprošlo kontrolou modulo 11 – zkontrolujte číslice.'}]),q.token);
+  q.stav='k opravě';SUB(q,at(-21,18,12),350);SAVE(e2,at(-21,18,13));t=TKT(e2,at(-21,18,13)+800,800);
+  ACC(e2,t,at(-20,10,20));issue(t,'sklad');READY(e2,t,at(-19,11));HAND(e2,t,at(-17,9));
+  v=EV(e2,BOZP,at(-17,8),'absolvováno',{abs:at(-17,10)});INV(e2,v,at(-20,9));DONE(e2,at(-16,10),at(-16,13));
+  // 3 – dokončený, IT vrátilo údaje, BOZP přesunuté
+  const e3=P('E3','Jakub','Černý','P1',-10,{narozeni:'1988-11-23',rc:'881123/3266',ucet:'19-5638829718/0800',adresa:'Tylova 77, 301 00 Plzeň',telefon:'+420 608 774 120',poj:'205'});
+  q=Q(e3,at(-15,13));SUB(q,at(-14,20,30),460);SAVE(e3,at(-14,20,31));t=TKT(e3,at(-14,20,31)+1100,1100);
+  t.vraceni=1;A(at(-13,8,20),'W2','IT ticket',t.id,'vráceno HR','','Příjmení je bez diakritiky (Cerny)',e3.id);A(at(-13,8,50),'W1','Zaměstnanec',e3.id,'příjmení','Cerny','Černý',e3.id);A(at(-13,8,50),'W1','IT ticket',t.id,'vráceno HR','Příjmení je bez diakritiky (Cerny)','opraveno v HRIS',e3.id);
+  t.overeno=at(-13,11);ACC(e3,t,at(-13,11,15));issue(t,'sklad');READY(e3,t,at(-12,15));HAND(e3,t,at(-10,9));
+  v=EV(e3,BOZP,at(-9,8),'absolvováno',{abs:at(-9,10),pres:1});INV(e3,{...v,termin:at(-10,8)},at(-13,10));INV(e3,v,at(-11,16));
+  A(at(-11,15),'zam','Událost onboardingu',v.id,'stav','pozváno','odmítnuto',e3.id);A(at(-11,16),'W3','Událost onboardingu',v.id,'termín',fdt(at(-10,8)),fdt(at(-9,8)),e3.id);DONE(e3,at(-9,13),at(-8,10));
+  // 4 – nestandardní technika čeká na dodání
+  const e4=P('E4','Karel','Dušek','P4',2,{narozeni:'1996-01-30',rc:'960130/2480',ucet:'8435022133/2010',adresa:'Palackého 210/5, 779 00 Olomouc',telefon:'+420 739 201 466',poj:'111'});
+  q=Q(e4,at(-6,10));SUB(q,at(-5,19,20),410);SAVE(e4,at(-5,19,21));t=TKT(e4,at(-5,19,21)+950,950);
+  t.overeno=at(-4,9,30);ACC(e4,t,at(-4,9,45));t.objednano=at(-4,10);t.stav='čeká na dodání';pkgOf('B4').zar.forEach(typ=>dev(typ,'objednáno',t.id));A(at(-4,10),'W2','IT ticket',t.id,'stav','nový','čeká na dodání',e4.id);
+  v=EV(e4,BOZP,at(2,8),'potvrzeno');INV(e4,v,at(-4,11));A(at(-3,19),'zam','Událost onboardingu',v.id,'stav','pozváno','potvrzeno',e4.id);
+  // 5 – údaje v HRIS, obě větve běží
+  const e5=P('E5','Adéla','Veselá','P3',5,{narozeni:'1999-05-12',rc:'995512/4630',ucet:'6754793745/3030',adresa:'Nádražní 1123/4, 702 00 Ostrava',telefon:'+420 776 340 519',poj:'213'});
+  q=Q(e5,at(-2,11));SUB(q,T-5*H,390);SAVE(e5,T-5*H+1400,false);t=TKT(e5,T-5*H+2300,900);
+  s.notifs.push({id:'N'+(++s.seq.n),role:'Koordinátor',emp:'E5',text:'Nový nástup: Adéla Veselá, Obchodní zástupce, '+fd(e5.nastup)+'. Pošlete pozvánku na BOZP a orientaci.',ts:T-5*H+2300,read:false});
+  // 6 – dotazník neprošel kontrolou
+  const e6=P('E6','Tereza','Králová','P1',9,null);delete e6._d;
+  q=Q(e6,at(-1,9));q.odeslano=T-2*H;q.tokenUsed=true;q.stav='k opravě';q.kontrolaMs=370;
+  const d6={narozeni:'2000-09-08',rc:'005908/1235',ulice:'Vinohradská 2405/190',obec:'Praha 3',psc:'1300',telefon:'+420 777 403 118',email:e6.email,ucet:'5523455429/0300',pojistovna:'111',gdpr:true};
+  q.chyby=validate(d6,e6.nastup);q.plain={data:d6};
+  A(q.odeslano,'zam','E-dotazník',q.id,'stav','rozpracovaný','odeslaný',e6.id);A(q.odeslano+370,'sys','E-dotazník',q.id,'stav','odeslaný','k opravě',e6.id);AP(q.odeslano+370,'Formulářová služba',`POST /questionnaires/${q.id}/validate`,`200 OK · ${q.chyby.length} chyby`,370);
+  s.notifs.push({id:'N'+(++s.seq.n),role:'HR',emp:'E6',text:'Dotazník Tereza Králová neprošel kontrolou.',ts:q.odeslano+370,read:false});
+  // 7 – odkaz odeslán, dotazník čeká na vyplnění
+  const e7=P('E7','Lukáš','Pospíšil','P2',12,null);delete e7._d;
+  q=Q(e7,T-3*H);s.mails[s.mails.length-1].read=false;
+  s.audit.sort((a,b)=>a.ts-b.ts);s.api.sort((a,b)=>a.ts-b.ts);
+  S=prevS;return s;
+}
+
+/* ---------- process automation ---------- */
+async function submitQ(q,vals){
+  const e=emp(q.emp),prev=q.stav,t0=performance.now();
+  const data={...((QM[q.id]||{}).data||{}),...vals};
+  await qset(q,{data,draft:null});
+  q.stav='odeslaný';q.odeslano=now();q.tokenUsed=true;
+  S.corr.filter(c=>c.q===q.id&&!c.opraveno).forEach(c=>c.opraveno=now());
+  aud('E-dotazník',q.id,'stav',prev,'odeslaný','zam',e.id);
+  ui.qDone={id:q.id,phase:'checking'};save();render();
+  await api('Formulářová služba',`POST /questionnaires/${q.id}/validate`,false,'200 OK');
+  const errs=validate(data,e.nastup);
+  q.kontrolaMs=Math.round(performance.now()-t0);
+  S.api[S.api.length-1].res=errs.length?`200 OK · ${errs.length} ${pl(errs.length,'chyba','chyby','chyb')}`:'200 OK · valid';
+  if(errs.length){
+    q.stav='k opravě';q.zadost=false;q.chyby=errs;q.opravitPole=[];
+    aud('E-dotazník',q.id,'stav','odeslaný','k opravě','sys',e.id);
+    ui.qDone.phase='bad';save();render();
+    notify('HR',e.id,`Dotazník ${nm(e)} neprošel kontrolou (${errs.length} ${pl(errs.length,'pole','pole','polí')}).`);
+    return;
+  }
+  q.stav='schválený';q.chyby=[];
+  aud('E-dotazník',q.id,'stav','odeslaný','schválený','sys',e.id);
+  ui.qDone.phase='ok';save();render();
+  await importHRIS(q);
+}
+async function importHRIS(q){
+  const e=emp(q.emp),d=(QM[q.id]||{}).data;
+  if(!d) return;
+  const ok=await api('HRIS',`PUT /employees/${e.id}`,S.set.dHRIS);
+  if(!ok){
+    if(!e.hrisChyba){e.hrisChyba=true;aud('Zaměstnanec',e.id,'zápis do HRIS','','selhal – údaje zůstávají v dotazníku','sys',e.id);notify('HR',e.id,`Zápis údajů ${nm(e)} do HRIS selhal. Údaje zůstávají v dotazníku, nikdo je nepřepisuje.`)}
+    else toast('Zápis do HRIS znovu selhal.','err');
+    if(ui.qDone&&ui.qDone.id===q.id) ui.qDone.phase='hris';
+    save();render();return;
+  }
+  e.hrisChyba=false;
+  const lab={narozeni:'datum narození',telefon:'telefon',email:'osobní e-mail',pojistovna:'zdravotní pojišťovna'};
+  for(const k in lab){const nv=k==='email'?d.email.trim():d[k];if(e[k]!==nv){aud('Zaměstnanec',e.id,lab[k],e[k]||'',nv,'sys',e.id);e[k]=nv}}
+  const oldSec=EM[e.id];
+  await eset(e,{rc:d.rc.trim(),ucet:d.ucet.replace(/\s/g,''),adresa:`${d.ulice.trim()}, ${d.psc.trim()} ${d.obec.trim()}`});
+  ['rodné číslo','číslo účtu','adresa'].forEach(p=>aud('Zaměstnanec',e.id,p,oldSec?'•••• (šifrováno)':'','•••• (šifrováno)','sys',e.id));
+  const old=e.stav;e.stav='údaje uloženy';e.ulozeno=now();
+  aud('Zaměstnanec',e.id,'stav nástupu',old,e.stav,'sys',e.id);
+  await qset(q,{data:null,draft:null});
+  mail(e,'ok','Dotazník jsme přijali',okBody(e),null);
+  save();render();
+  await Promise.all([createTicket(e,false),notifyCoord(e)]);
+}
+async function notifyCoord(e){await sleep(120);notify('Koordinátor',e.id,`Nový nástup: ${nm(e)}, ${posOf(e.pozice).nazev}, ${fd(e.nastup)}. Pošlete pozvánku na BOZP a orientaci.`);save();render()}
+async function createTicket(e,manual){
+  if(tOf(e)) return;
+  if(!manual){
+    const ok=await api('Helpdesk','POST /tickets',S.set.dHD,'201 Created');
+    if(!ok){e.ticketChyba=true;aud('Zaměstnanec',e.id,'IT ticket','','automatické vytvoření selhalo','sys',e.id);notify('IT',e.id,`IT ticket pro ${nm(e)} se nepodařilo vytvořit – založte ho ručně podle HRIS (záložní postup).`);save();render();return}
+  }
+  e.ticketChyba=false;
+  const b=pkgFor(e);
+  const t={id:'T'+(++S.seq.t),emp:e.id,balicek:b?b.id:null,standardni:!!(b&&b.std),resitel:'W2',stav:'nový',vytvoreno:now(),zpozdeni:e.ulozeno?now()-e.ulozeno:null,rucne:!!manual,overeno:null,ucty:null,technika:null,objednano:null,pripraveno:null,predano:null,vraceno:null,vraceni:0,login:'',chybi:[],autoChyba:false};
+  S.tickets.push(t);
+  aud('IT ticket',t.id,'stav','','nový',manual?'W2':'sys',e.id);
+  aud('IT ticket',t.id,'balíček','',(b?b.nazev:'bez balíčku')+(t.standardni?' (standardní)':' (nestandardní)'),'sys',e.id);
+  log('Pravidlo DMN',`Determine equipment package: ${posOf(e.pozice).nazev} → ${b?b.nazev:'bez balíčku'}, Standard package? = ${t.standardni?'Yes':'No'}`,'OK',1);
+  if(!manual) notify('IT',e.id,`Nový IT ticket ${t.id}: ${nm(e)}, ${posOf(e.pozice).nazev}, nástup ${fd(e.nastup)}.`);
+  save();render();
+}
+async function verify(t){
+  if(t.overeno) return;
+  t.overeno=now();aud('IT ticket',t.id,'údaje pro účty','','potvrzeno','W2',t.emp);save();render();
+  if(S.set.auto) await accAuto(t);
+}
+async function accAuto(t){
+  const ok=await api('Adresářová služba','POST /users (doména + e-mail)',S.set.dDIR,'201 Created');
+  if(!ok){t.autoChyba=true;aud('IT ticket',t.id,'automatické založení účtů','','selhalo – záložní postup','sys',t.emp);notify('IT',t.emp,`Automatické založení účtů pro ${nm(emp(t.emp))} selhalo – založte je ručně podle ticketu (NFR06).`);save();render();return}
+  createAccounts(t,'automaticky');
+}
+function mkLogin(e){const base=slug(e.jmeno)+'.'+slug(e.prijmeni);let l=base,i=2;while(S.accounts.some(a=>a.system==='Doména (AD)'&&a.login===l&&a.emp!==e.id))l=base+(i++);return l}
+function createAccounts(t,how){
+  if(t.ucty) return;
+  const e=emp(t.emp),login=mkLogin(e),who=how==='automaticky'?'sys':'W2';
+  ['Doména (AD)','E-mail'].forEach(sys=>S.accounts.push({id:'U'+(S.accounts.length+1),emp:e.id,system:sys,login:sys==='E-mail'?login+'@firma.example':login,zalozeno:now(),zpusob:how,stav:'aktivní od '+fd(e.nastup)}));
+  t.ucty=now();t.login=login;t.autoChyba=false;
+  aud('IT ticket',t.id,'přihlašovací jméno','',login,who,e.id);
+  aud('Uživatelský účet',login,'způsob založení','',how,who,e.id);
+  checkReady(t);save();render();toast(`Účty založeny (${how}): ${login}`);
+}
+function checkReady(t){
+  if(t.ucty&&t.technika&&t.stav!=='připraveno'&&t.stav!=='předáno'){
+    const e=emp(t.emp),old=t.stav;t.stav='připraveno';t.pripraveno=now();
+    aud('IT ticket',t.id,'stav',old,'připraveno','sys',e.id);
+    mail(e,'ready','Vaše technika je připravená',readyBody(e,t),null,'IT podpora <it@firma.example>');
+    toast(`Systém poslal oznámení o připravenosti techniky: ${nm(e)}.`);
+  }
+}
+function hwPrep(t){
+  const b=pkgOf(t.balicek),have=devsOf(t);
+  if(have.some(d=>d.stav==='objednáno')) return toast('Část techniky ještě nebyla dodaná.','err');
+  if(!t.standardni&&!have.length) return toast('Nestandardní techniku nejdřív objednejte.','err');
+  if(t.standardni){
+    const need=[...b.zar];have.forEach(d=>{const i=need.indexOf(d.typ);if(i>-1)need.splice(i,1)});
+    const pick=[],miss=[];
+    need.forEach(typ=>{const d=S.devices.find(x=>x.stav==='sklad'&&!x.ticket&&x.typ===typ&&!pick.includes(x));d?pick.push(d):miss.push(typ)});
+    if(miss.length){t.chybi=miss;save();render();return toast(`Na skladě chybí: ${miss.join(', ')}. Objednejte je.`,'err')}
+    pick.forEach(d=>{d.ticket=t.id;aud('Zařízení',d.inv,'ticket','',t.id,'W2',t.emp)});
+  }
+  t.technika=now();t.chybi=[];aud('IT ticket',t.id,'technika','','připravena','W2',t.emp);
+  checkReady(t);save();render();
+}
+function hwOrder(t,items){
+  const old=t.stav;t.stav='čeká na dodání';t.objednano=now();
+  items.forEach(typ=>S.devices.push({inv:'INV-'+(1000+S.devices.length+1),typ,model:MODEL[typ]||'dle objednávky',sn:'',stav:'objednáno',ticket:t.id}));
+  aud('IT ticket',t.id,'stav',old,'čeká na dodání','W2',t.emp);save();render();toast(`Objednáno: ${items.join(', ')}.`);
+}
+function hwDeliver(t){
+  devsOf(t).filter(d=>d.stav==='objednáno').forEach(d=>{d.stav='sklad';d.sn=sn();aud('Zařízení',d.inv,'stav','objednáno','sklad (dodáno)','W2',t.emp)});
+  t.stav='nový';t.chybi=[];aud('IT ticket',t.id,'stav','čeká na dodání','nový (dodáno)','W2',t.emp);save();render();toast('Dodání potvrzeno. Pokračujte přípravou techniky.');
+}
+function handover(t,ts){
+  t.predano=ts;t.stav='předáno';
+  devsOf(t).forEach(d=>{if(d.stav!=='vydáno'){aud('Zařízení',d.inv,'stav',d.stav,'vydáno','W2',t.emp);d.stav='vydáno'}});
+  aud('IT ticket',t.id,'stav','připraveno','předáno (uzavřeno)','W2',t.emp);
+  save();render();notify('Koordinátor',t.emp,`Technika předána: ${nm(emp(t.emp))} – můžete začít školení k systémům.`);save();
+}
+async function relink(q){
+  const e=emp(q.emp);
+  q.token=tok();q.platnost=now()+7*DAY;q.tokenUsed=false;e.zadostOdkaz=null;
+  aud('E-dotazník',q.id,'odkaz','původní zneplatněn',`nový, platí do ${fdt(q.platnost)}`,'W1',e.id);
+  if(q.stav==='k opravě'){const items=S.corr.filter(c=>c.q===q.id&&!c.opraveno);mail(e,'correction','Prosíme o opravu údajů v dotazníku',corrBody(e,q,items),q.token)}
+  else mail(e,'link','Nový odkaz na vstupní dotazník',linkBody(e,q),q.token);
+  save();render();toast(`Nový odkaz odeslán na ${e.email}.`);
+}
+function sweep(){
+  S.qs.forEach(q=>{
+    const m=QM[q.id];
+    if(expired(q)&&m&&m.draft){qset(q,{draft:null});aud('E-dotazník',q.id,'rozpracované údaje','uloženo','smazáno po vypršení odkazu (NFR10)','sys',q.emp)}
+  });
+}
+
+/* ---------- process route (picture) ---------- */
+function stations(e){
+  const q=qOf(e),t=tOf(e),ev=evOf(e,BOZP),tr=evOf(e,TRN),L=[];
+  const P=(k,label,actor,st,text,role)=>L.push({k,label,actor,st,text:(st==='done'||st==='todo')?'':text||'',role});
+  P('link','Odkaz','HR','done');
+  let st;
+  if(q.stav==='schválený'||q.stav==='odeslaný'||(q.stav==='k opravě'&&!q.zadost)) P('form','E-dotazník','Zaměstnanec','done');
+  else if(expired(q)) P('form','E-dotazník','Zaměstnanec','err',e.zadostOdkaz?'Zaměstnanec žádá o nový odkaz – HR ho pošle.':`Platnost odkazu vypršela ${fd(q.platnost)} – HR pošle nový odkaz.`,'HR');
+  else if(q.stav==='k opravě') P('form','E-dotazník','Zaměstnanec','act','Nový zaměstnanec opraví označená pole v e-dotazníku.','Zaměstnanec');
+  else P('form','E-dotazník','Zaměstnanec','act',`Nový zaměstnanec vyplní e-dotazník (odkaz platí do ${fd(q.platnost)}).`,'Zaměstnanec');
+  st=q.stav==='schválený'?'done':q.stav==='k opravě'?'err':'todo';
+  P('check','Kontrola','Systém',st,q.zadost?'':`HR odešle žádost o opravu (${q.chyby.length} ${pl(q.chyby.length,'chybné pole','chybná pole','chybných polí')}).`,'HR');
+  if(q.zadost&&st==='err') L[L.length-1].text='';
+  P('hris','HRIS','Systém',e.ulozeno?'done':e.hrisChyba?'err':'todo','Zápis do HRIS selhal – HR zkusí zápis znovu.','HR');
+  const saved=!!e.ulozeno;
+  if(!saved) P('invite','Pozvánka','Koordinátor','todo');
+  else if(!ev) P('invite','Pozvánka','Koordinátor','act','Koordinátor pošle pozvánku na BOZP a seznámení s pracovištěm.','Koordinátor');
+  else if(ev.stav==='pozváno') P('invite','Pozvánka','Koordinátor','wait',`Nový zaměstnanec potvrdí pozvánku na ${fdt(ev.termin)}.`,'Zaměstnanec');
+  else if(ev.stav==='odmítnuto') P('invite','Pozvánka','Koordinátor','err','Zaměstnanec termín odmítl – koordinátor navrhne jiný.','Koordinátor');
+  else P('invite','Pozvánka','Koordinátor','done');
+  P('bozp','BOZP','Koordinátor',ev&&ev.stav==='absolvováno'?'done':ev&&ev.stav==='potvrzeno'?'act':'todo',ev?`Koordinátor provede BOZP a seznámení s pracovištěm (${fdt(ev.termin)}).`:'','Koordinátor');
+  P('ticket','IT ticket','Systém',t?'done':e.ticketChyba?'err':'todo','Ticket se nepodařilo založit automaticky – IT ho založí ručně podle HRIS.','IT');
+  P('pkg','Balíček','Systém',t?'done':'todo');
+  P('verify','Ověření','IT',!t?'todo':t.vraceno?'err':t.overeno?'done':'act',t&&t.vraceno?'IT vrátilo údaje k opravě – HR je opraví v HRIS.':'Správce IT ověří předvyplněné údaje pro účty.',t&&t.vraceno?'HR':'IT');
+  P('acc','Účty',S.set.auto?'Systém':'IT (pilot)',!t||!t.overeno?'todo':t.ucty?'done':t.autoChyba?'err':'act',t&&t.autoChyba?'Automatické založení účtů selhalo – IT je založí ručně.':'Správce IT založí uživatelské účty ručně podle ticketu (pilot).','IT');
+  const b=t&&pkgOf(t.balicek);
+  P('hw','Technika','IT',!t?'todo':t.technika?'done':t.stav==='čeká na dodání'?'wait':'act',t&&t.stav==='čeká na dodání'?'Čeká se na dodání objednané techniky.':t&&t.standardni&&!t.chybi.length?`Správce IT připraví techniku ze skladu (balíček ${b?b.nazev:''}).`:(t&&devsOf(t).length?'Správce IT označí dodanou techniku jako připravenou.':'Správce IT objedná nestandardní techniku.'),'IT');
+  P('notify','Oznámení','Systém',t&&t.pripraveno?'done':'todo');
+  P('handover','Předání','IT',t&&t.predano?'done':t&&t.stav==='připraveno'?'act':'todo','Nový zaměstnanec si vyzvedne techniku, IT zaznamená předání.','IT');
+  P('training','Školení','Koordinátor',tr?'done':t&&t.predano?'act':'todo','Koordinátor provede školení k systémům.','Koordinátor');
+  P('done','Připraven','k práci',e.stav==='dokončen'?'done':tr?'act':'todo','Koordinátor označí nástup jako dokončený.','Koordinátor');
+  return L;
+}
+const FILL={done:'#4fc1c6',act:'#3b4fd8',wait:'#f7e463',err:'#e8452c',todo:'#111b45'};
+function dot(s,x,y,r){
+  let g='';
+  if(s.st==='act') g+=`<circle class="pulse" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#6f80ff" stroke-width="3"/>`;
+  g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${FILL[s.st]}" stroke="${s.st==='todo'?'#7d88b8':s.st==='act'?'#fff':'none'}" stroke-width="2"/>`;
+  if(s.st==='done') g+=`<path d="M${x-r*.42} ${y+r*.02}l${r*.3} ${r*.32}l${r*.55} ${-r*.62}" fill="none" stroke="#0b1433" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(s.st==='err') g+=`<path d="M${x} ${y-r*.5}v${r*.5}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x}" cy="${y+r*.45}" r="1.6" fill="#fff"/>`;
+  if(s.st==='wait') g+=[-1,0,1].map(i=>`<circle cx="${x+i*r*.42}" cy="${y}" r="1.7" fill="#0b1433"/>`).join('');
+  return g;
+}
+let lastW=0;
+function drawRoute(force){
+  const box=$('#route');
+  if(!box||$('#band').hidden) return;
+  const W=Math.round(box.clientWidth);
+  if(!W||(!force&&W===lastW)) return;
+  lastW=W;
+  const e=emp(ui.sel);if(!e){box.innerHTML='';return}
+  const L=stations(e),by={};L.forEach(s=>by[s.k]=s);
+  const MAIN=['link','form','check','hris','ticket','pkg','verify','acc','hw','notify','handover','training','done'];
+  const hor=W>=900,P={},line=(st)=>st==='done'?'#4fc1c6':'rgba(170,180,221,.34)';
+  let H,svg='',r,branch=[];
+  if(hor){
+    const l=36,cw=(W-l-48)/12,yA=62,yM=156,X=i=>l+i*cw;H=212;r=11;
+    MAIN.forEach((k,i)=>P[k]=[X(i),yM]);P.invite=[X(5),yA];P.bozp=[X(8),yA];
+    branch=[`M${X(3)} ${yM}C${X(3)+cw*.55} ${yM} ${X(4)-cw*.55} ${yA} ${X(4)} ${yA}L${X(5)} ${yA}`,`M${X(5)} ${yA}L${X(8)} ${yA}`,`M${X(8)} ${yA}L${X(10)} ${yA}C${X(10)+cw*.55} ${yA} ${X(11)-cw*.55} ${yM} ${X(11)} ${yM}`];
+    svg+=`<text class="ac" x="${X(4)}" y="${yA-26}">Souběžně: BOZP první den, nezávisle na IT</text>`;
+  }else{
+    const x0=14,xA=Math.round(W*.56),rh=40,Y=i=>20+i*rh;H=Y(12)+26;r=9;
+    MAIN.forEach((k,i)=>P[k]=[x0,Y(i)]);P.invite=[xA,Y(6)];P.bozp=[xA,Y(8)];
+    branch=[`M${x0} ${Y(3)}C${x0} ${Y(3)+rh*.6} ${xA} ${Y(4)-rh*.6} ${xA} ${Y(4)}L${xA} ${Y(6)}`,`M${xA} ${Y(6)}L${xA} ${Y(8)}`,`M${xA} ${Y(8)}L${xA} ${Y(10)}C${xA} ${Y(10)+rh*.6} ${x0} ${Y(11)-rh*.6} ${x0} ${Y(11)}`];
+    svg+=`<text class="ac" x="${xA+14}" y="${Y(4)+5}">souběžně</text>`;
+  }
+  const lw=hor?4:3;
+  for(let i=0;i<MAIN.length-1;i++){const [a,b]=[P[MAIN[i]],P[MAIN[i+1]]];svg+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${line(by[MAIN[i]].st)}" stroke-width="${lw}" stroke-linecap="round"/>`}
+  [by.hris,by.invite,by.bozp].forEach((s,i)=>svg+=`<path d="${branch[i]}" fill="none" stroke="${line(s.st)}" stroke-width="${lw}" stroke-linecap="round"/>`);
+  L.forEach(s=>{
+    const [x,y]=P[s.k];svg+=dot(s,x,y,r);
+    if(hor) svg+=`<text class="lb" x="${x}" y="${y+30}" text-anchor="middle">${esc(s.label)}</text><text class="ac" x="${x}" y="${y+47}" text-anchor="middle">${esc(s.actor)}</text>`;
+    else if(s.k==='invite'||s.k==='bozp') svg+=`<text class="lb" x="${x+16}" y="${y+5}">${esc(s.label)}</text><text class="ac" x="${x+16}" y="${y+22}">${esc(s.actor)}</text>`;
+    else svg+=`<text class="lb" x="${x+18}" y="${y+5}">${esc(s.label)}<tspan class="ac" dx="6">· ${esc(s.actor)}</tspan></text>`;
+  });
+  box.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Průběh nástupu ${esc(nm(e))}">${svg}</svg>`;
+}
+function nextHTML(){
+  const e=emp(ui.sel);if(!e) return '';
+  const p=posOf(e.pozice),steps=stations(e).filter(s=>s.text);
+  const left=`<div><h2>${esc(nm(e))}</h2><p class="meta">${esc(p.nazev)} · ${esc(p.oddeleni)} · nástup ${fd(e.nastup)} (${inDays(e.nastup)})</p>${chip('stav nástupu: '+e.stav,SK[e.stav])}</div>`;
+  const right=steps.length?`<div><p class="lbl">Na řadě</p><ul class="nl">${steps.map(s=>`<li><span>${esc(s.text)}</span><button class="btn sm light" data-act="goto" data-role="${s.role}" data-emp="${e.id}">Otevřít jako ${ROLE_NAME[s.role]}</button></li>`).join('')}</ul></div>`
+    :`<div><p class="lbl">Na řadě</p><p>${e.stav==='dokončen'?`Nástup dokončen ${fdt(e.dokonceno)}. Zaměstnanec má vyřízené náležitosti, BOZP, techniku, přístupy i školení a je připraven k výkonu práce.`:'Automatický krok právě probíhá.'}</p></div>`;
+  return left+right;
+}
+
+/* ---------- views ---------- */
+const vh=(t,d)=>`<div class="vh"><h2>${t}</h2><p>${d}</p></div>`;
+const row=(dt,dd,lock)=>`<div><dt>${dt}${lock?LOCK:''}</dt><dd>${dd}</dd></div>`;
+function qChip(q){if(!q) return chip('—');if(expired(q)) return chip('odkaz vypršel','err');return chip(q.stav,QK[q.stav])}
+function hrTasks(){
+  const T=[];
+  S.qs.forEach(q=>{const e=emp(q.emp);if(q.stav==='k opravě'&&!q.zadost) T.push({k:'corr',q,e,ts:q.odeslano});if(e.zadostOdkaz) T.push({k:'link',q,e,ts:e.zadostOdkaz})});
+  S.emps.forEach(e=>{if(e.hrisChyba) T.push({k:'hris',e,q:qOf(e),ts:e.ulozeno||now()});const t=tOf(e);if(t&&t.vraceno) T.push({k:'ret',e,t,ts:t.vraceno.ts})});
+  return T.sort((a,b)=>b.ts-a.ts);
+}
+function taskHTML(x){
+  const {e,q}=x;
+  if(x.k==='corr'){
+    const d=(QM[q.id]||{}).data||{},n=q.chyby.length;
+    const others=F.filter(f=>!q.chyby.some(c=>c.field===f.k)&&f.t!=='check');
+    return `<div class="task"><div class="th">${chip('k opravě','err')}<b>${esc(nm(e))}</b><span class="mut sm">odesláno ${ago(q.odeslano)}</span>${tag('FR04')}</div>
+    <p class="mut sm">Automatická kontrola našla ${n} ${pl(n,'chybné pole','chybná pole','chybných polí')}. Zaměstnanec pak smí měnit jen označená pole.</p>
+    <form data-form="corr" data-id="${q.id}" class="frm" style="margin-top:10px">
+    ${q.chyby.map(c=>`<div class="frm" style="gap:6px"><label class="ck"><input type="checkbox" name="f_${c.field}" checked> <span><b>${esc(fl(c.field))}</b> · zadáno <code>${esc(d[c.field]===true?'ano':d[c.field]||'—')}</code></span></label><input name="m_${c.field}" value="${esc(c.message)}" aria-label="Zpráva pro zaměstnance: ${esc(fl(c.field))}"></div>`).join('')}
+    <details><summary>Označit další pole</summary><div class="two" style="margin-top:8px"><select name="xf" aria-label="Další pole"><option value="">— vyberte pole —</option>${others.map(f=>`<option value="${f.k}">${esc(f.l)}</option>`).join('')}</select><input name="xm" placeholder="Co má zaměstnanec opravit" aria-label="Zpráva k dalšímu poli"></div></details>
+    <div><button class="btn pri">Odeslat žádost o opravu</button></div></form></div>`;
+  }
+  if(x.k==='link') return `<div class="task"><div class="th">${chip('nový odkaz','wait')}<b>${esc(nm(e))}</b>${tag('FR01')}${tag('NFR04')}</div><p class="sm">Platnost odkazu vypršela ${fd(q.platnost)}, zaměstnanec žádá o nový.</p><div class="acts"><button class="btn sm pri" data-act="relink" data-id="${q.id}">Poslat nový odkaz</button></div></div>`;
+  if(x.k==='hris') return `<div class="task"><div class="th">${chip('HRIS','err')}<b>${esc(nm(e))}</b>${tag('FR05')}</div><p class="sm">Zápis do HRIS selhal po 3 pokusech. Údaje zůstávají v dotazníku.</p><div class="acts"><button class="btn sm pri" data-act="hrisRetry" data-id="${x.q.id}">Zkusit zápis znovu</button></div></div>`;
+  return `<div class="task"><div class="th">${chip('vráceno z IT','err')}<b>${esc(nm(e))}</b>${tag('FR09')}</div><p class="sm">„${esc(x.t.vraceno.pozn)}“</p><div class="acts"><button class="btn sm pri" data-act="editOpen" data-emp="${e.id}">Opravit v HRIS</button></div></div>`;
+}
+function vHR(){
+  const tasks=hrTasks(),e=emp(ui.sel),list=[...S.emps].sort((a,b)=>dts(b.nastup)-dts(a.nastup));
+  return vh('Personální oddělení','Zadání nového nástupu, žádosti o opravu a HRIS jako jediný zdroj údajů pro HR i IT.')+`<div class="grid2"><div class="col">
+  <section class="card"><div class="ch"><h3>Úkoly HR<span class="cnt">${tasks.length}</span></h3></div>${tasks.length?tasks.map(taskHTML).join(''):'<p class="mut">Žádné úkoly. Nový nástup zadáte níže.</p>'}</section>
+  <section class="card"><div class="ch"><h3>Nový nástup</h3><span class="tags">${tag('FR01')}${tag('NFR04')}</span></div>
+  <form data-form="new" class="frm" novalidate>
+   <label class="ck"><input type="checkbox" name="idok" id="n-id"> <span>Totožnost ověřena osobně podle dokladu (číslo dokladu se neukládá)</span></label>
+   <div class="two"><label class="f">Jméno<input name="jmeno" id="n-j" autocomplete="off"></label><label class="f">Příjmení<input name="prijmeni" id="n-p" autocomplete="off"></label></div>
+   <label class="f">Osobní e-mail<input name="email" id="n-e" type="email" placeholder="jmeno.prijmeni@example.cz" autocomplete="off"></label>
+   <label class="f">Pozice<select name="pozice" id="n-poz">${S.pos.map(p=>`<option value="${p.id}">${esc(p.nazev)} – ${esc(p.oddeleni)}</option>`).join('')}</select></label>
+   <label class="f">Datum nástupu<input type="date" name="nastup" id="n-d" value="${iso(now()+14*DAY)}"></label>
+   <p class="msg" id="n-msg"></p>
+   <div><button class="btn pri">Odeslat odkaz na e-dotazník</button></div>
+   <p class="mut sm">Odkaz je jednorázový, platí 7 dní a je vázaný na tohoto zaměstnance.</p>
+  </form></section></div>
+  <div class="col"><section class="card"><div class="ch"><h3>Nástupy v HRIS</h3><span class="tags">${tag('FR05')}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Zaměstnanec</th><th>Pozice</th><th>Nástup</th><th>Dotazník</th><th>IT ticket</th><th>BOZP</th></tr></thead><tbody>
+  ${list.map(x=>{const t=tOf(x),v=evOf(x,BOZP);return `<tr data-act="sel" data-emp="${x.id}" class="${x.id===ui.sel?'sel':''}"><td data-l="Zaměstnanec"><b>${esc(nm(x))}</b></td><td data-l="Pozice">${esc(posOf(x.pozice).nazev)}</td><td data-l="Nástup" class="nw">${fd(x.nastup)}</td><td data-l="Dotazník">${qChip(qOf(x))}</td><td data-l="IT ticket">${t?chip(t.stav,TK[t.stav]):x.ticketChyba?chip('selhalo','err'):chip('—')}</td><td data-l="BOZP">${v?chip(v.stav,EK[v.stav]):chip('—')}</td></tr>`}).join('')}
+  </tbody></table></div></section>${e?hrDetail(e):''}</div></div>`;
+}
+function hrDetail(e){
+  const p=posOf(e.pozice),q=qOf(e),t=tOf(e),sec=EM[e.id];
+  const hist=S.audit.filter(a=>a.emp===e.id).slice(-40).reverse();
+  const canRelink=q&&(q.stav==='rozpracovaný'||(q.stav==='k opravě'&&q.zadost));
+  return `<section class="card"><div class="ch"><h3>${esc(nm(e))}</h3>${chip(e.stav,SK[e.stav])}<span class="tags">${tag('FR05')}${tag('NFR02')}${tag('NFR03')}</span></div>
+  ${t&&t.vraceno?`<div class="alert err"><b>IT vrátilo údaje k opravě</b> (${ago(t.vraceno.ts)}): „${esc(t.vraceno.pozn)}“. Opravte je v HRIS, ticket se aktualizuje.</div>`:''}
+  ${e.hrisChyba?`<div class="alert err"><b>Zápis do HRIS selhal.</b> Údaje zůstávají v dotazníku. <br><button class="btn sm" data-act="hrisRetry" data-id="${q.id}">Zkusit zápis znovu</button></div>`:''}
+  ${ui.edit?editForm(e):''}
+  <dl class="dl">${row('Pozice',esc(p.nazev))}${row('Oddělení',esc(p.oddeleni))}${row('Datum nástupu',`${fd(e.nastup)} (${inDays(e.nastup)})`)}${row('Osobní e-mail',esc(e.email))}
+  ${e.ulozeno&&sec?row('Datum narození',e.narozeni?fd(e.narozeni):'—')+row('Rodné číslo',esc(sec.rc||'(nelze dešifrovat)'),1)+row('Adresa',esc(sec.adresa||'—'),1)+row('Telefon',esc(e.telefon))+row('Číslo účtu',esc(sec.ucet||'—'),1)+row('Zdravotní pojišťovna',esc(POJ[e.pojistovna]||e.pojistovna)):''}</dl>
+  ${e.ulozeno?`<p class="note">${LOCK}<span>Rodné číslo, číslo účtu a adresa jsou v úložišti HRIS šifrované (AES-GCM). Údaje přišly z e-dotazníku bez ručního přepisu.</span></p>`:'<p class="mut sm">Údaje z e-dotazníku zatím nejsou v HRIS.</p>'}
+  ${ui.edit?'':`<div class="acts"><button class="btn sm" data-act="editOpen" data-emp="${e.id}">Upravit údaje v HRIS</button>${canRelink?`<button class="btn sm" data-act="relink" data-id="${q.id}">Poslat nový odkaz</button>`:''}</div>`}
+  <h4>E-dotazník</h4><dl class="dl">${row('Stav',qChip(q))}${row('Platnost odkazu',q.tokenUsed?'použit (zneplatněn)':fdt(q.platnost))}${row('Počet oprav',q.opravy)}${row('Kontrola trvala',q.kontrolaMs!=null?(q.kontrolaMs/1000).toFixed(2).replace('.',',')+' s':'—')}</dl>
+  <details><summary>Historie změn (${hist.length})</summary>${auditTable(hist,false)}</details></section>`;
+}
+function editForm(e){
+  return `<form data-form="edit" data-emp="${e.id}" class="frm alert wait" novalidate><b>Úprava záznamu v HRIS</b>
+  <div class="two"><label class="f">Jméno<input name="jmeno" value="${esc(e.jmeno)}"></label><label class="f">Příjmení<input name="prijmeni" value="${esc(e.prijmeni)}"></label></div>
+  <div class="two"><label class="f">Osobní e-mail<input name="email" type="email" value="${esc(e.email)}"></label><label class="f">Datum nástupu<input type="date" name="nastup" value="${esc(e.nastup)}"></label></div>
+  <label class="f">Pozice<select name="pozice">${S.pos.map(p=>`<option value="${p.id}" ${p.id===e.pozice?'selected':''}>${esc(p.nazev)} – ${esc(p.oddeleni)}</option>`).join('')}</select></label>
+  <div class="acts" style="margin:0"><button class="btn pri sm">Uložit do HRIS</button><button type="button" class="btn sm" data-act="editCancel">Zrušit</button></div></form>`;
+}
+function auditTable(rows,showObj=true){
+  if(!rows.length) return '<p class="mut sm">Zatím žádné záznamy.</p>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Čas</th><th>Kdo</th>${showObj?'<th>Objekt</th>':''}<th>Pole</th><th>Původní</th><th>Nová</th></tr></thead><tbody>${rows.map(a=>`<tr><td data-l="Čas" class="nw">${fdt(a.ts)}</td><td data-l="Kdo">${esc(wname(a.kdo))}</td>${showObj?`<td data-l="Objekt">${esc(a.obj)} ${esc(a.id)}</td>`:''}<td data-l="Pole">${esc(a.pole)}</td><td data-l="Původní">${esc(a.puv)||'—'}</td><td data-l="Nová">${esc(a.nova)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function vIT(){
+  const list=S.tickets.filter(t=>ui.itAll||t.stav!=='předáno').sort((a,b)=>b.vytvoreno-a.vytvoreno),fails=S.emps.filter(x=>x.ticketChyba&&!tOf(x));
+  const e=emp(ui.sel),t=e&&tOf(e);
+  const det=t?itDetail(t):`<section class="card"><h3>${e?esc(nm(e)):'Ticket'}</h3><p class="mut" style="margin-top:8px">${e&&e.ticketChyba?'Automatické vytvoření ticketu selhalo. Založte ho ručně podle údajů v HRIS.':'Pro tento nástup zatím ticket nevznikl. Vznikne automaticky do 1 minuty po uložení údajů do HRIS.'}</p>${e&&e.ticketChyba?`<div class="acts"><button class="btn pri" data-act="manualTicket" data-emp="${e.id}">Založit ticket ručně</button></div>`:''}</section>`;
+  return vh('Správa IT','Tickety vznikají automaticky z HRIS. IT údaje jen potvrzuje, chystá techniku a zaznamenává předání.')+`<div class="grid2"><div class="col"><section class="card"><div class="ch"><h3>Fronta ticketů<span class="cnt">${list.length}</span></h3><button class="btn sm" data-act="itAll" style="margin-left:auto">${ui.itAll?'Jen otevřené':'I uzavřené'}</button></div>
+  ${fails.map(x=>`<div class="alert err"><b>${esc(nm(x))}</b>: ticket se nepodařilo vytvořit automaticky.<br><button class="btn sm" data-act="manualTicket" data-emp="${x.id}">Založit ručně podle HRIS</button></div>`).join('')}
+  <div class="ml">${list.length?list.map(x=>{const y=emp(x.emp);return `<button class="mi ${x.emp===ui.sel?'on':''}" data-act="sel" data-emp="${y.id}"><span class="r1"><b>${x.id} · ${esc(nm(y))}</b>${chip(x.stav,TK[x.stav])}</span><span class="mut sm">${esc(posOf(y.pozice).nazev)} · nástup ${fd(y.nastup)} · vytvořen ${ago(x.vytvoreno)}</span></button>`}).join(''):'<p class="mut">Žádné otevřené tickety.</p>'}</div></section></div><div class="col">${det}</div></div>`;
+}
+function itDetail(t){
+  const e=emp(t.emp),p=posOf(e.pozice),b=pkgOf(t.balicek),ds=devsOf(t),accs=S.accounts.filter(a=>a.emp===e.id);
+  const sd=c=>`<span class="sd ${c}"></span>`;
+  let hw;
+  if(t.technika) hw=`<p class="sm">Připravena ${fdt(t.technika)}.</p>`;
+  else if(t.stav==='čeká na dodání') hw=`<div class="alert wait">Objednáno ${fdt(t.objednano)}, ticket čeká na dodání.</div><button class="btn pri sm" data-act="hwDeliver" data-id="${t.id}">Potvrdit dodání</button>`;
+  else if(t.standardni&&!t.chybi.length) hw=`<button class="btn pri sm" data-act="hwPrep" data-id="${t.id}">Připravit ze skladu a označit</button>`;
+  else if(!t.standardni&&ds.length) hw=`<button class="btn pri sm" data-act="hwPrep" data-id="${t.id}">Označit techniku jako připravenou</button>`;
+  else hw=`<form data-form="order" data-id="${t.id}" class="frm">${t.chybi.length?`<div class="alert err">Na skladě chybí: ${esc(t.chybi.join(', '))}.</div>`:`<p class="sm mut">${b?'Nestandardní balíček – techniku je potřeba objednat.':'Pozice nemá výchozí balíček – IT posoudí, co objednat.'}</p>`}<label class="f">Objednávané položky (oddělte čárkou)<input name="items" value="${esc((t.chybi.length?t.chybi:b?b.zar:['Notebook','Headset']).join(', '))}"></label><div><button class="btn pri sm">Objednat techniku</button></div></form>`;
+  const hist=S.audit.filter(a=>a.id===t.id||(a.obj==='Zařízení'&&ds.some(d=>d.inv===a.id))).reverse();
+  return `<section class="card"><div class="ch"><h3>Ticket ${t.id}</h3>${chip(t.stav,TK[t.stav])}<span class="tags">${tag('FR06')}${tag('FR07')}${tag('FR09')}${tag('FR10')}${tag('FR11')}${tag('FR12')}</span></div>
+  <p class="mut sm" style="margin-bottom:12px">${t.rucne?`Založen ručně podle HRIS ${fdt(t.vytvoreno)} (záložní postup).`:`Vytvořen automaticky z HRIS ${fdt(t.vytvoreno)}, ${((t.zpozdeni||0)/1000).toFixed(1).replace('.',',')} s po uložení údajů.`} Řešitel ${esc(wname(t.resitel))}.</p>
+  <ol class="steps">
+  <li class="step"><h4>${sd(t.overeno?'ok':t.vraceno?'err':'act')}Předvyplněné údaje pro účty</h4>
+   <dl class="dl">${row('Jméno',esc(e.jmeno))}${row('Příjmení',esc(e.prijmeni))}${row('Pozice',esc(p.nazev))}${row('Oddělení',esc(p.oddeleni))}${row('Datum nástupu',fd(e.nastup))}</dl>
+   <p class="note">${LOCK}<span>Rodné číslo, číslo účtu ani adresu IT nevidí. Údaje v ticketu nejdou přepsat – chybu vraťte HR k opravě v HRIS.</span></p>
+   ${t.vraceno?`<div class="alert wait" style="margin-top:10px">Vráceno HR ${ago(t.vraceno.ts)}: „${esc(t.vraceno.pozn)}“. Čeká na opravu v HRIS.</div>`:t.overeno?`<p class="sm" style="margin-top:8px">Potvrzeno ${fdt(t.overeno)}.</p>`:`<div class="acts"><button class="btn pri sm" data-act="verify" data-id="${t.id}">Potvrdit údaje</button><button class="btn sm" data-act="retOpen">Vrátit HR k opravě</button></div>
+   ${ui.retForm?`<form data-form="ret" data-id="${t.id}" class="frm" style="margin-top:10px"><label class="f">Který údaj je chybný?<textarea name="pozn" placeholder="Například: příjmení je bez diakritiky"></textarea></label><div><button class="btn pri sm">Odeslat HR</button></div></form>`:''}`}</li>
+  <li class="step"><h4>${sd(t.ucty?'ok':t.autoChyba?'err':t.overeno?'act':'')}Uživatelské účty</h4>
+   ${t.ucty?`<div class="scroll"><table><thead><tr><th>Systém</th><th>Přihlašovací jméno</th><th>Založení</th><th>Stav</th></tr></thead><tbody>${accs.map(a=>`<tr><td>${esc(a.system)}</td><td><code>${esc(a.login)}</code></td><td>${esc(a.zpusob)}, ${fdt(a.zalozeno)}</td><td>${esc(a.stav)}</td></tr>`).join('')}</tbody></table></div>`
+   :!t.overeno?'<p class="mut sm">Nejdřív potvrďte předvyplněné údaje.</p>'
+   :`${t.autoChyba?'<div class="alert err">Automatické založení selhalo, platí záložní postup: založte účty ručně (NFR06).</div>':''}<p class="sm mut">${S.set.auto?'Automatické zakládání účtů je zapnuté (FR10).':'Pilotní provoz: automatické zakládání účtů je vypnuté (FR10 má prioritu C). Založte účty ručně podle ticketu.'} Navržené přihlašovací jméno <code>${esc(mkLogin(e))}</code>.</p><div class="acts"><button class="btn pri sm" data-act="accManual" data-id="${t.id}">Založit účty ručně</button>${S.set.auto?`<button class="btn sm" data-act="accAuto" data-id="${t.id}">Zkusit automaticky</button>`:''}</div>`}</li>
+  <li class="step"><h4>${sd(t.technika?'ok':t.stav==='čeká na dodání'?'wait':'act')}Technika ${chip(b?b.nazev:'bez balíčku')} ${chip(t.standardni?'standardní · sklad':'nestandardní · objednávka',t.standardni?'ok':'wait')}</h4>
+   <p class="sm mut" style="margin-bottom:8px">${b?esc(b.zar.join(', ')):'Pozice nemá výchozí balíček.'}</p>
+   ${ds.length?`<div class="scroll" style="margin-bottom:10px"><table><thead><tr><th>Inventární č.</th><th>Typ</th><th>Model</th><th>Stav</th></tr></thead><tbody>${ds.map(d=>`<tr><td class="nw">${esc(d.inv)}</td><td>${esc(d.typ)}</td><td>${esc(d.model)}</td><td>${chip(d.stav,d.stav==='objednáno'?'wait':d.stav==='vydáno'?'ok':'acc')}</td></tr>`).join('')}</tbody></table></div>`:''}${hw}</li>
+  <li class="step"><h4>${sd(t.predano?'ok':t.pripraveno?'act':'')}Oznámení a předání</h4>
+   ${t.predano?`<p class="sm">Předáno ${fdt(t.predano)} · ${esc(ds.map(d=>d.inv).join(', '))}. Ticket je uzavřený.</p>`
+   :t.pripraveno?`<p class="sm">Oznámení o připravenosti odešlo zaměstnanci ${fdt(t.pripraveno)}.</p><form data-form="hand" data-id="${t.id}" class="frm" style="margin-top:10px"><label class="f">Čas předání<input type="datetime-local" name="ts" value="${iso(now())}T${pad2(new Date(now()).getHours())}:${pad2(new Date(now()).getMinutes())}"></label><label class="ck"><input type="checkbox" name="acc"> <span>Předány i přístupy (přihlašovací jméno <code>${esc(t.login)}</code>, první přihlášení)</span></label><div><button class="btn pri sm">Zaznamenat předání a uzavřít ticket</button></div></form>`
+   :`<p class="sm mut">Oznámení odejde automaticky, až budou připravené technika i účty. Účty ${t.ucty?'✓':'✗'} · technika ${t.technika?'✓':'✗'}</p>`}</li>
+  </ol>
+  <details><summary>Časová osa a audit ticketu</summary><dl class="dl" style="margin-top:10px">${row('Vytvořen',fdt(t.vytvoreno))}${row('Připraven',t.pripraveno?fdt(t.pripraveno):'—')}${row('Předán',t.predano?fdt(t.predano):'—')}${row('Doba vyřízení',t.predano?dur(t.predano-t.vytvoreno):'běží '+dur(now()-t.vytvoreno))}</dl>${auditTable(hist)}</details></section>`;
+}
+function vKO(){
+  const ns=S.notifs.filter(n=>n.role==='Koordinátor').sort((a,b)=>b.ts-a.ts).slice(0,8);
+  const list=S.emps.filter(x=>x.ulozeno).sort((a,b)=>dts(a.nastup)-dts(b.nastup));
+  const e=emp(ui.sel);
+  return vh('Koordinátor nástupu','BOZP a seznámení s pracovištěm první den bez ohledu na stav IT ticketu, školení k systémům po předání techniky.')+`<div class="grid2"><div class="col">
+  <section class="card"><div class="ch"><h3>Upozornění<span class="cnt">${ns.filter(n=>!n.read).length} nových</span></h3><span class="tags">${tag('FR08')}</span></div><div class="ml">${ns.length?ns.map(n=>`<button class="mi ${n.read?'':'un'} ${n.emp===ui.sel?'on':''}" data-act="note" data-id="${n.id}"><b>${esc(n.text)}</b><span class="mut sm">${ago(n.ts)}</span></button>`).join(''):'<p class="mut">Žádná upozornění.</p>'}</div></section>
+  <section class="card"><div class="ch"><h3>Nástupy</h3></div><div class="ml">${list.map(x=>{const v=evOf(x,BOZP),tr=evOf(x,TRN);return `<button class="mi ${x.id===ui.sel?'on':''}" data-act="sel" data-emp="${x.id}"><span class="r1"><b>${esc(nm(x))}</b><span class="sm">${fd(x.nastup)}</span></span><span class="mut sm">${esc(posOf(x.pozice).nazev)}</span><span class="r1" style="justify-content:flex-start">${v?chip('BOZP: '+v.stav,EK[v.stav]):chip('BOZP: bez pozvánky','wait')}${tr?chip('školení: hotovo','ok'):''}</span></button>`}).join('')}</div></section></div>
+  <div class="col">${e&&e.ulozeno?koDetail(e):`<section class="card"><h3>${e?esc(nm(e)):'Nástup'}</h3><p class="mut" style="margin-top:8px">Koordinátor dostane upozornění, jakmile budou údaje nového zaměstnance uložené v HRIS.</p></section>`}${calendar()}</div></div>`;
+}
+function koDetail(e){
+  const v=evOf(e,BOZP),tr=evOf(e,TRN),t=tOf(e),p=posOf(e.pozice);
+  const later=v&&day0(v.termin)>dts(e.nastup);
+  const defD=v&&v.stav==='odmítnuto'?iso(dts(e.nastup)+DAY):e.nastup;
+  const invForm=`<form data-form="inv" data-emp="${e.id}" class="frm"><div class="two"><label class="f">Datum<input type="date" name="d" value="${defD}"></label><label class="f">Čas<input type="time" name="t" value="08:00"></label></div><label class="f">Místo<input name="misto" value="Recepce, budova A – zasedačka 1.02"></label><label class="f">Vede<select name="koord"><option value="W3">Lucie Dvořáková (já)</option><option value="W4">Tomáš Marek (zástupce)</option></select></label><div><button class="btn pri sm">${v?'Navrhnout nový termín':'Odeslat pozvánku přes sdílený kalendář'}</button></div></form>`;
+  let bz;
+  if(!v) bz=`<p class="sm mut" style="margin-bottom:10px">Výchozí termín je první den nástupu. Když v ten den nejste k dispozici, určete zástupce.</p>${invForm}`;
+  else if(v.stav==='odmítnuto') bz=`<div class="alert err">Zaměstnanec termín ${fdt(v.termin)} odmítl. Navrhněte jiný.</div>${invForm}`;
+  else bz=`<dl class="dl">${row('Termín',fdt(v.termin)+(later?' '+chip('odloženo','wait'):''))}${row('Místo',esc(v.misto))}${row('Vede',esc(wname(v.koord)))}${row('Stav',chip(v.stav,EK[v.stav]))}</dl>${v.stav==='pozváno'?'<p class="sm mut">Čeká na potvrzení zaměstnancem.</p>':v.stav==='potvrzeno'?`<button class="btn pri sm" data-act="bozpDone" data-id="${v.id}">Zaznamenat absolvování BOZP a orientace</button>`:`<p class="sm">Absolvováno ${fdt(v.absolvovano)}.</p>`}`;
+  const trH=tr?`<p class="sm">Absolvováno ${fdt(tr.absolvovano)}.</p>`:t&&t.stav==='předáno'?`<p class="sm mut" style="margin-bottom:10px">Technika je předaná, školení může začít.</p><button class="btn pri sm" data-act="trainDone" data-emp="${e.id}">Zaznamenat absolvování školení</button>`:`<div class="alert wait">Školení čeká na předání techniky (ticket: ${t?esc(t.stav):'zatím nevznikl'}). BOZP a orientace na tom nezávisí.</div>`;
+  const fin=e.stav==='dokončen'?`<p class="sm">Nástup dokončen ${fdt(e.dokonceno)}. Zaměstnanec je připraven k výkonu práce.</p>`:tr?`<button class="btn pri sm" data-act="finish" data-emp="${e.id}">Označit nástup jako dokončený</button>`:'<p class="sm mut">Až po školení k systémům.</p>';
+  return `<section class="card"><div class="ch"><h3>${esc(nm(e))}</h3><span class="mut sm">${esc(p.nazev)} · nástup ${fd(e.nastup)}</span><span class="tags">${tag('FR08')}${tag('FR13')}${tag('NFR03')}</span></div>
+  <p class="note" style="margin:0 0 12px">${LOCK}<span>Jako koordinátor vidíte jen jméno, pozici a termíny.</span></p>
+  <ol class="steps"><li class="step"><h4><span class="sd ${v?v.stav==='absolvováno'?'ok':v.stav==='odmítnuto'?'err':v.stav==='pozváno'?'wait':'act':'act'}"></span>BOZP a seznámení s pracovištěm</h4>${bz}</li>
+  <li class="step"><h4><span class="sd ${tr?'ok':t&&t.stav==='předáno'?'act':''}"></span>Školení k systémům</h4>${trH}</li>
+  <li class="step"><h4><span class="sd ${e.stav==='dokončen'?'ok':tr?'act':''}"></span>Dokončení nástupu</h4>${fin}</li></ol></section>`;
+}
+function calendar(){
+  const from=day0(now())-3*DAY,to=day0(now())+21*DAY;
+  const evs=S.events.filter(v=>v.termin>=from&&v.termin<to&&v.stav!=='odmítnuto').sort((a,b)=>a.termin-b.termin);
+  const days={};evs.forEach(v=>(days[iso(v.termin)]=days[iso(v.termin)]||[]).push(v));
+  return `<section class="card"><div class="ch"><h3>Sdílený kalendář</h3><span class="mut sm">−3 až +21 dní</span></div>${evs.length?Object.entries(days).map(([d,l])=>`<h4>${fd(d)} <span class="mut sm">(${inDays(d)})</span></h4><div class="ml" style="margin:0">${l.map(v=>`<button class="mi" data-act="sel" data-emp="${v.emp}"><span class="r1"><b>${ft(v.termin)} · ${esc(v.typ)}</b>${chip(v.stav,EK[v.stav])}</span><span class="mut sm">${esc(nm(emp(v.emp)))} · vede ${esc(wname(v.koord))}</span></button>`).join('')}</div>`).join(''):'<p class="mut">Žádné události v tomto období.</p>'}</section>`;
+}
+function vZA(){
+  const boxes=[...new Set(S.mails.map(m=>m.to))];
+  const se=emp(ui.sel);
+  if(!ui.mailbox||!boxes.includes(ui.mailbox)) ui.mailbox=se&&boxes.includes(se.email)?se.email:boxes[0];
+  const ms=S.mails.filter(m=>m.to===ui.mailbox).sort((a,b)=>b.ts-a.ts);
+  const m=ms.find(x=>x.id===ui.mail);
+  const right=ui.q?vQ(ui.q):m?mailView(m):`<section class="card"><p class="mut">Vyberte e-mail ze schránky.</p></section>`;
+  return vh('Nový zaměstnanec','Bez firemního účtu: osobní e-mail, jednorázový odkaz a dotazník v prohlížeči na počítači i na mobilu.')+`<div class="grid2"><div class="col"><section class="card"><div class="ch"><h3>Osobní schránka</h3></div>
+  <label class="f">Schránka<select id="mbox">${boxes.map(b=>`<option ${b===ui.mailbox?'selected':''}>${esc(b)}</option>`).join('')}</select></label>
+  <div class="ml">${ms.map(x=>`<button class="mi ${x.read?'':'un'} ${x.id===ui.mail&&!ui.q?'on':''}" data-act="openMail" data-id="${x.id}"><b>${esc(x.subj)}</b><span class="mut sm">${esc(x.from.split(' <')[0])} · ${fdt(x.ts)}</span></button>`).join('')}</div></section></div><div class="col">${right}</div></div>`;
+}
+function mailView(m){
+  const e=emp(m.emp),q=qOf(e);let act='';
+  if(m.kind==='link'||m.kind==='correction') act=`<p class="url">https://nastup.firma.example/d/${esc(m.ref)}</p><div class="acts"><button class="btn pri" data-act="openQ" data-token="${esc(m.ref)}">${m.kind==='correction'?'Opravit údaje':'Otevřít e-dotazník'}</button></div>`;
+  if(m.kind==='invite'){
+    const v=S.events.find(x=>x.id===m.ref);
+    const latest=v&&S.mails.filter(x=>x.kind==='invite'&&x.ref===v.id).sort((a,b)=>b.ts-a.ts)[0];
+    act=v&&v.stav==='pozváno'&&latest&&latest.id===m.id?`<div class="acts"><button class="btn pri" data-act="invAns" data-id="${v.id}" data-a="1">Přijmout</button><button class="btn" data-act="invAns" data-id="${v.id}" data-a="0">Odmítnout</button></div>`:v?`<p class="sm mut">Pozvánka v kalendáři: ${chip(latest&&latest.id!==m.id?'nahrazena novým termínem':v.stav,latest&&latest.id!==m.id?'':EK[v.stav])}</p>`:'';
+  }
+  return `<article class="card mail"><div class="ch" style="display:block"><h3>${esc(m.subj)}</h3><p class="mut sm" style="margin-top:6px">Od: ${esc(m.from)} · Komu: ${esc(m.to)} · ${fdt(m.ts)}</p></div>${m.body.split('\n\n').map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}${act}</article>`;
+}
+function vQ(token){
+  const back=`<button class="btn sm" data-act="back">← Zpět do schránky</button>`;
+  if(ui.qDone){
+    const ph=ui.qDone.phase;
+    const T={checking:['Kontrolujeme údaje…','Systém právě kontroluje povinná pole a formát údajů.'],ok:['Hotovo, děkujeme','Údaje jsou v pořádku a jsou uložené v personálním systému. Pozvánku na první den a informace k technice dostanete e-mailem.'],bad:['Dotazník jsme přijali','Některé údaje neprošly automatickou kontrolou. Personální oddělení vám pošle žádost o opravu s označenými poli.'],hris:['Dotazník je v pořádku','Ukládání do personálního systému se zdrželo. Nic dalšího dělat nemusíte, personální oddělení to vyřeší.']}[ph];
+    return `<section class="card res"><h3>${T[0]}</h3><p>${T[1]}</p><div class="acts">${back}</div></section>`;
+  }
+  const q=S.qs.find(x=>x.token===token);
+  if(!q) return `<section class="card res"><h3>Odkaz není platný</h3><p>Tento odkaz byl nahrazen novým nebo nepatří k žádnému dotazníku. Použijte nejnovější e-mail od personálního oddělení.</p><div class="acts">${back}</div></section>`;
+  if(q.tokenUsed) return `<section class="card res"><h3>Odkaz už byl použit</h3><p>Dotazník je odeslaný a odkaz nejde použít znovu.</p><div class="acts">${back}</div></section>`;
+  const e=emp(q.emp);
+  if(now()>q.platnost) return `<section class="card res"><h3>Platnost odkazu vypršela</h3><p>Odkaz platil do ${fdt(q.platnost)}. Rozpracované údaje jsme z bezpečnostních důvodů smazali.</p><div class="acts">${e.zadostOdkaz?`<p class="sm mut">Žádost o nový odkaz odeslána ${ago(e.zadostOdkaz)}.</p>`:`<button class="btn pri" data-act="reqLink" data-id="${q.id}">Požádat HR o nový odkaz</button>`}${back}</div></section>`;
+  const m=QM[q.id]||{},d={email:e.email,...(m.data||{}),...(m.draft||{})};
+  const corr=q.stav==='k opravě'&&q.zadost,allowed=corr?q.opravitPole:F.map(f=>f.k);
+  const msgs={};if(corr) S.corr.filter(c=>c.q===q.id&&!c.opraveno).forEach(c=>msgs[c.pole]=c.popis);
+  const secs=[...new Set(F.map(f=>f.sec))];
+  const fld=f=>{
+    const v=d[f.k],dis=!allowed.includes(f.k),msg=msgs[f.k]||'';
+    if(f.t==='check') return `<label class="ck ${msg?'bad':''}" id="w-${f.k}"><input type="checkbox" id="q-${f.k}" name="${f.k}" ${v?'checked':''} ${dis?'disabled':''}> <span>${esc(f.l)} <i class="req">*</i></span></label><small class="msg" id="m-${f.k}">${esc(msg)}</small>`;
+    const inp=f.t==='select'?`<select id="q-${f.k}" name="${f.k}" ${dis?'disabled':''}><option value="">Vyberte…</option>${Object.entries(POJ).map(([c,l])=>`<option value="${c}" ${v===c?'selected':''}>${esc(l)}</option>`).join('')}</select>`
+      :`<input id="q-${f.k}" name="${f.k}" type="${f.t||'text'}" value="${esc(v||'')}" ${f.ph?`placeholder="${esc(f.ph)}"`:''} ${f.im?`inputmode="${f.im}"`:''} ${f.ac?`autocomplete="${f.ac}"`:''} ${dis?'disabled':''}>`;
+    return `<label class="f ${msg?'bad':''} ${dis?'dis':''}" id="w-${f.k}"><span>${esc(f.l)} <i class="req">*</i></span>${inp}<small class="msg" id="m-${f.k}">${esc(msg)}</small></label>`;
+  };
+  return `<form data-form="q" data-id="${q.id}" class="card qf" novalidate>
+  <div class="ch"><h3>${corr?'Oprava údajů v dotazníku':'Vstupní dotazník'}</h3><span class="tags">${tag('FR02')}${tag('NFR07')}</span></div>
+  <p class="mut">${corr?'Opravte prosím jen zvýrazněná pole. Ostatní údaje jsou zamčené.':'Vyplnění zabere asi 10 minut. Rozpracovaný dotazník se průběžně ukládá.'}</p>
+  <p class="sm mut" style="margin-top:4px">Odkaz platí do ${fdt(q.platnost)} · <span id="qsave">${m.draft?'rozpracováno, uloženo':'zatím neuloženo'}</span></p>
+  <dl class="pre">${row('Jméno a příjmení',esc(nm(e)))}${row('Pozice',esc(posOf(e.pozice).nazev))}${row('Datum nástupu',fd(e.nastup))}</dl>
+  <p class="sm mut" style="margin-top:6px">Předvyplněno personálním oddělením.</p>
+  ${corr?'':`<div class="demo">Simulace: <button type="button" class="btn sm" data-act="demoFill" data-bad="0">Vyplnit ukázkovými údaji</button><button type="button" class="btn sm" data-act="demoFill" data-bad="1">…s chybou v rodném čísle</button></div>`}
+  ${secs.map(s=>`<fieldset><legend>${esc(s)}</legend><div class="qg">${F.filter(f=>f.sec===s).map(fld).join('')}</div></fieldset>`).join('')}
+  <p class="msg" id="qerr" style="margin-top:14px"></p>
+  <div class="acts"><button class="btn pri">Odeslat dotazník</button>${back}</div>
+  <p class="note">${LOCK}<span>Údaje se přenášejí přes HTTPS a v úložišti jsou šifrované.</span></p></form>`;
+}
+function vVL(){
+  const M=metrics(),stages=[0,0,0,0];
+  S.emps.forEach(e=>{const q=qOf(e);stages[e.stav==='dokončen'?3:e.ulozeno?2:(q.stav==='k opravě'||q.stav==='odeslaný')?1:0]++});
+  const tiles=[
+    ['First-Time-Right',pct(M.ftr),`cíl ≥ 95 % (Ú4) · ${M.ftrN} z ${M.apprN} dotazníků napoprvé`,M.ftr==null?null:M.ftr>=.95],
+    ['Vrácené dotazníky',String(M.returned),`${M.corrReq} ${pl(M.corrReq,'žádost','žádosti','žádostí')} o opravu celkem`,null],
+    ['Doba vyřízení ticketu',dur(M.avgT),`průměr od vytvoření po předání · ${M.closedN} uzavřených`,null],
+    ['Odložené orientace',pct(M.post),`cíl ≤ 5 % (Ú4) · ${M.postN} z ${M.bozpN} mimo první den`,M.post==null?null:M.post<=.05],
+    ['Opravy údajů z IT',String(M.itRet),'tickety vrácené HR k opravě v HRIS',null],
+    ['Účty automaticky',pct(M.auto),S.set.auto?'FR10 zapnuto':'pilot: FR10 vypnuto, IT zakládá ručně',null]];
+  const rows=S.tickets.map(t=>({name:nm(emp(t.emp)),v:(t.predano||now())-t.vytvoreno,open:!t.predano})).sort((a,b)=>b.v-a.v);
+  const max=Math.max(...rows.map(r=>r.v),1);
+  const fil=ui.auditEmp,au=S.audit.filter(a=>!fil||a.emp===fil).slice(-25).reverse();
+  const nfr=(v,lim)=>v==null?chip('bez dat'):chip(v<=lim?'v limitu':'nad limitem',v<=lim?'ok':'err');
+  return vh('Vlastník procesu','Metriky z Ú4 počítané z auditních záznamů, stavů dotazníků a časů v IT ticketech.')+`
+  <div class="kpis">${tiles.map(t=>`<div class="kpi ${t[3]===true?'ok':t[3]===false?'bad':''}"><div class="l">${t[0]}</div><div class="v">${t[1]}</div><div class="d">${esc(t[2])}</div></div>`).join('')}</div>
+  <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))">
+   <section class="card"><div class="ch"><h3>Doba vyřízení IT ticketů</h3><span class="tags">${tag('FR14')}${tag('NFR05')}</span></div><p class="mut sm">Od automatického vytvoření po předání techniky. Šrafované tickety ještě běží.</p>
+   <div class="bars">${rows.map(r=>`<div class="br"><span>${esc(r.name)}</span><span class="bt"><i class="${r.open?'open':''}" style="width:${(r.v/max*100).toFixed(1)}%"></i></span><span class="bv">${r.open?'běží ':''}${dur(r.v)}</span></div>`).join('')}</div></section>
+   <section class="card"><div class="ch"><h3>Stav nástupů</h3></div><div class="stages">${['Čeká na dotazník','Kontrola a opravy','Příprava HR · IT · koordinátor','Dokončeno'].map((l,i)=>`<div><b>${stages[i]}</b><span class="sm mut">${l}</span></div>`).join('')}</div>
+   <h4>Výkon automatických kroků ${tag('NFR01')}</h4><dl class="dl">${row('Kontrola dotazníku (limit 5 s)',`ø ${M.chkAvg==null?'—':(M.chkAvg/1000).toFixed(2).replace('.',',')+' s'} · max ${M.chkMax==null?'—':(M.chkMax/1000).toFixed(2).replace('.',',')+' s'} ${nfr(M.chkMax,5000)}`)}${row('Vznik ticketu po uložení (limit 60 s)',`ø ${M.dlAvg==null?'—':(M.dlAvg/1000).toFixed(1).replace('.',',')+' s'} · max ${M.dlMax==null?'—':(M.dlMax/1000).toFixed(1).replace('.',',')+' s'} ${nfr(M.dlMax,60000)}`)}</dl></section></div>
+  <section class="card" style="margin-top:20px"><div class="ch"><h3>Auditní záznamy</h3><span class="tags">${tag('NFR05')}</span></div><p class="mut sm" style="margin-bottom:10px">Každá změna údajů a stavu: kdo, kdy, původní a nová hodnota. Citlivé údaje jsou maskované.</p>
+   <label class="f" style="max-width:360px;margin-bottom:10px">Filtr<select id="auditEmp"><option value="">Všechny nástupy</option>${S.emps.map(e=>`<option value="${e.id}" ${fil===e.id?'selected':''}>${esc(nm(e))}</option>`).join('')}</select></label><details open><summary>Posledních ${au.length} změn</summary>${auditTable(au)}</details></section>
+  <section class="card" style="margin-top:20px"><div class="ch"><h3>Integrace</h3><span class="tags">${tag('NFR09')}${tag('kap. 5')}</span></div><p class="mut sm">Simulovaná volání REST API stávajícího HRIS, helpdesku, kalendáře a adresářové služby.</p>
+   <details><summary>Posledních 15 volání</summary><div class="scroll"><table class="stack"><thead><tr><th>Čas</th><th>Systém</th><th>Volání</th><th>Výsledek</th><th>ms</th></tr></thead><tbody>${S.api.slice(-15).reverse().map(a=>`<tr><td data-l="Čas" class="nw">${fdt(a.ts)}</td><td data-l="Systém">${esc(a.sys)}</td><td data-l="Volání"><code>${esc(a.call)}</code></td><td data-l="Výsledek">${chip(a.res,/^(2|OK)/.test(a.res)?'ok':'err')}</td><td data-l="ms" class="nw">${a.ms}</td></tr>`).join('')}</tbody></table></div></details>
+   <details><summary>Úložiště HRIS – jak leží citlivé údaje v databázi ${tag('NFR02')}</summary><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Zaměstnanec</th><th>rodné číslo + účet + adresa (AES-GCM)</th></tr></thead><tbody>${S.emps.filter(e=>e.sec).map(e=>`<tr><td data-l="ID">${e.id}</td><td data-l="Zaměstnanec">${esc(nm(e))}</td><td data-l="Šifrováno"><code>${e.sec.ct?esc('iv='+e.sec.iv+' ct='+e.sec.ct.slice(0,44)+'…'):'nešifrováno – Web Crypto není v prohlížeči dostupné'}</code></td></tr>`).join('')}</tbody></table></div></details></section>`;
+}
+function metrics(){
+  const ap=S.qs.filter(q=>q.stav==='schválený'),ftrN=ap.filter(q=>!q.opravy).length,closed=S.tickets.filter(t=>t.predano);
+  const bz=S.events.filter(v=>v.typ===BOZP&&emp(v.emp)),postN=bz.filter(v=>day0(v.termin)>dts(emp(v.emp).nastup)).length;
+  const chk=S.qs.map(q=>q.kontrolaMs).filter(x=>x!=null),dl=S.tickets.filter(t=>!t.rucne&&t.zpozdeni!=null).map(t=>t.zpozdeni);
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  return {apprN:ap.length,ftrN,ftr:ap.length?ftrN/ap.length:null,returned:S.qs.filter(q=>q.opravy>0).length,corrReq:S.qs.reduce((a,q)=>a+q.opravy,0),closedN:closed.length,avgT:avg(closed.map(t=>t.predano-t.vytvoreno)),bozpN:bz.length,postN,post:bz.length?postN/bz.length:null,itRet:S.tickets.reduce((a,t)=>a+(t.vraceni||0),0),auto:S.accounts.length?S.accounts.filter(a=>a.zpusob==='automaticky').length/S.accounts.length:null,chkAvg:avg(chk),chkMax:chk.length?Math.max(...chk):null,dlAvg:avg(dl),dlMax:dl.length?Math.max(...dl):null};
+}
+function simHTML(){
+  const c=(k,l)=>`<label class="ck"><input type="checkbox" data-sim="${k}" ${S.set[k]?'checked':''}> <span>${l}</span></label>`;
+  return `<h3>Simulace prostředí</h3>${c('auto','Automatické zakládání účtů (FR10, zapne se po pilotu)')}${c('dHRIS','Výpadek API HRIS')}${c('dHD','Výpadek API helpdesku')}${c('dDIR','Výpadek adresářové služby')}
+  <div class="row">Čas: <b>${fdt(now())}</b><button class="btn ghost sm" data-act="clock" data-d="1">+1 den</button><button class="btn ghost sm" data-act="clock" data-d="8">+8 dní</button><button class="btn ghost sm" data-act="clock" data-d="0">Skutečný čas</button></div>
+  <div class="row"><button class="btn ${ui.resetArm?'light':'ghost'} sm" data-act="reset">${ui.resetArm?'Opravdu? Klikněte znovu':'Obnovit ukázková data'}</button></div>`;
+}
+function badge(k){
+  if(k==='HR') return hrTasks().length;
+  if(k==='IT') return S.tickets.filter(t=>t.stav!=='předáno'&&t.stav!=='čeká na dodání'&&!t.vraceno).length+S.emps.filter(e=>e.ticketChyba&&!tOf(e)).length;
+  if(k==='Koordinátor') return S.notifs.filter(n=>n.role==='Koordinátor'&&!n.read).length+S.events.filter(v=>v.stav==='odmítnuto').length;
+  if(k==='Zaměstnanec') return S.mails.filter(m=>!m.read).length;
+  return 0;
+}
+const VIEWS={HR:vHR,IT:vIT,'Koordinátor':vKO,'Vlastník':vVL,'Zaměstnanec':vZA};
+function render(){
+  if(!emp(ui.sel)) ui.sel=S.emps[S.emps.length-1].id;
+  S.ui={role:ui.role,sel:ui.sel};
+  sweep();
+  $('#tabs').innerHTML=ROLES.map(([k,l])=>{const n=badge(k);return `<button class="tab ${ui.role===k?'on':''}" data-act="role" data-role="${k}" aria-pressed="${ui.role===k}">${l}${n?`<span class="bdg">${n}</span>`:''}</button>`}).join('');
+  $('#who').textContent=ui.role==='Zaměstnanec'?'Bez firemního účtu · osobní e-mail a jednorázový odkaz':`Přihlášený účet: ${wname(me())} · ${ROLE_NAME[ui.role]} · firemní účet`;
+  $('#sim').hidden=!ui.simOpen;if(ui.simOpen) $('#sim').innerHTML=simHTML();
+  $('#simBtn').setAttribute('aria-expanded',ui.simOpen);
+  const staff=ui.role!=='Zaměstnanec';$('#band').hidden=!staff;
+  if(staff){
+    $('#pick').innerHTML=[...S.emps].sort((a,b)=>dts(a.nastup)-dts(b.nastup)).map(e=>`<option value="${e.id}" ${e.id===ui.sel?'selected':''}>${esc(nm(e))} – nástup ${fd(e.nastup)}</option>`).join('');
+    $('#next').innerHTML=nextHTML();drawRoute(true);
+  }
+  $('#ws').innerHTML=VIEWS[ui.role]();
+}
+
+/* ---------- interaction ---------- */
+function readQ(f){const fdta=new FormData(f),o={};F.forEach(x=>{if(f.elements[x.k]&&f.elements[x.k].disabled) return;o[x.k]=x.t==='check'?fdta.get(x.k)==='on':(fdta.get(x.k)??'')});return o}
+const ACT={
+  role:d=>{ui.role=d.role;ui.retForm=false;ui.edit=false;ui.q=null;ui.qDone=null;render()},
+  goto:d=>{const e=emp(d.emp);ui.role=d.role;ui.sel=d.emp;ui.edit=d.role==='HR'&&!!(tOf(e)&&tOf(e).vraceno);ui.retForm=false;ui.q=null;ui.qDone=null;
+    if(d.role==='Zaměstnanec'){ui.mailbox=e.email;const q=qOf(e);const ms=S.mails.filter(m=>m.emp===e.id).sort((a,b)=>b.ts-a.ts);const m=ms.find(x=>(x.kind==='link'||x.kind==='correction')&&q&&x.ref===q.token&&!q.tokenUsed)||ms.find(x=>x.kind==='invite')||ms[0];ui.mail=m?m.id:null;if(m)m.read=true}
+    render();$('#ws').scrollIntoView({behavior:'smooth',block:'start'})},
+  sel:d=>{ui.sel=d.emp;ui.edit=false;ui.retForm=false;render()},
+  sim:()=>{ui.simOpen=!ui.simOpen;ui.resetArm=false;render()},
+  clock:d=>{S.clock=d.d==='0'?0:S.clock+Number(d.d)*DAY;save();render();toast(`Simulovaný čas: ${fdt(now())}`)},
+  reset:async()=>{if(!ui.resetArm){ui.resetArm=true;render();return}
+    S=seed();await initCrypto();await hydrate();Object.assign(ui,{role:'HR',sel:'E5',mailbox:null,mail:null,q:null,qDone:null,edit:false,retForm:false,simOpen:false,resetArm:false,auditEmp:''});save();render();toast('Ukázková data obnovena.')},
+  relink:d=>relink(S.qs.find(q=>q.id===d.id)),
+  hrisRetry:d=>importHRIS(S.qs.find(q=>q.id===d.id)),
+  editOpen:d=>{ui.sel=d.emp;ui.edit=true;ui.role='HR';render()},
+  editCancel:()=>{ui.edit=false;render()},
+  verify:d=>verify(tk(d.id)),
+  retOpen:()=>{ui.retForm=!ui.retForm;render()},
+  accManual:d=>createAccounts(tk(d.id),'ručně'),
+  accAuto:d=>accAuto(tk(d.id)),
+  hwPrep:d=>hwPrep(tk(d.id)),
+  hwDeliver:d=>hwDeliver(tk(d.id)),
+  manualTicket:d=>createTicket(emp(d.emp),true),
+  itAll:()=>{ui.itAll=!ui.itAll;render()},
+  bozpDone:d=>{const v=S.events.find(x=>x.id===d.id);v.stav='absolvováno';v.absolvovano=now();aud('Událost onboardingu',v.id,'stav','potvrzeno','absolvováno','W3',v.emp);save();render();toast('BOZP a seznámení s pracovištěm zaznamenáno.')},
+  trainDone:d=>{const e=emp(d.emp),t=tOf(e);if(!t||t.stav!=='předáno') return toast('Školení může začít až po předání techniky.','err');const v={id:'V'+(++S.seq.v),emp:e.id,typ:TRN,termin:now(),misto:'Školicí místnost 2.10',koord:'W3',stav:'absolvováno',absolvovano:now(),presunuto:0};S.events.push(v);aud('Událost onboardingu',v.id,'stav','','absolvováno (školení k systémům)','W3',e.id);save();render()},
+  finish:d=>{const e=emp(d.emp),old=e.stav;e.stav='dokončen';e.dokonceno=now();aud('Zaměstnanec',e.id,'stav nástupu',old,'dokončen','W3',e.id);save();render();toast(`Nástup ${nm(e)} je dokončený.`)},
+  note:d=>{const n=S.notifs.find(x=>x.id===d.id);n.read=true;ui.sel=n.emp;save();render()},
+  openMail:d=>{ui.mail=d.id;ui.q=null;ui.qDone=null;const m=S.mails.find(x=>x.id===d.id);if(m)m.read=true;save();render()},
+  openQ:d=>{ui.q=d.token;ui.qDone=null;render();$('#ws').scrollIntoView({behavior:'smooth',block:'start'})},
+  back:()=>{ui.q=null;ui.qDone=null;render()},
+  invAns:async d=>{const v=S.events.find(x=>x.id===d.id),yes=d.a==='1';v.stav=yes?'potvrzeno':'odmítnuto';aud('Událost onboardingu',v.id,'stav','pozváno',v.stav,'zam',v.emp);save();render();
+    await api('Kalendář',`PATCH /calendar/events/${v.id}`,false);if(!yes) notify('Koordinátor',v.emp,`${nm(emp(v.emp))}: termín BOZP ${fdt(v.termin)} odmítnut – navrhněte jiný.`);else toast('Termín potvrzen. Pozvánka je ve vašem kalendáři.');save();render()},
+  reqLink:d=>{const q=S.qs.find(x=>x.id===d.id),e=emp(q.emp);e.zadostOdkaz=now();aud('E-dotazník',q.id,'žádost o nový odkaz','','odeslána','zam',e.id);save();render();notify('HR',e.id,`${nm(e)} žádá o nový odkaz na e-dotazník.`);save()},
+  demoFill:d=>{const f=$('form[data-form="q"]');if(!f) return;const e=emp(S.qs.find(q=>q.id===f.dataset.id).emp);const v={...SAMPLE,email:e.email,rc:d.bad==='1'?'970404/1051':SAMPLE.rc};
+    F.forEach(x=>{const el=f.elements[x.k];if(!el||el.disabled) return;if(x.t==='check') el.checked=!!v[x.k];else el.value=v[x.k]});f.dispatchEvent(new Event('input',{bubbles:true}))},
+};
+const FORMS={
+  new:async f=>{
+    const v=Object.fromEntries(new FormData(f)),m=$('#n-msg'),err=[];
+    if(!v.idok) err.push('ověření totožnosti');
+    if(!String(v.jmeno||'').trim()) err.push('jméno');
+    if(!String(v.prijmeni||'').trim()) err.push('příjmení');
+    if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(v.email||'').trim())) err.push('platný osobní e-mail');
+    if(!v.nastup||dts(v.nastup)<day0(now())) err.push('datum nástupu (dnes nebo později)');
+    if(err.length){m.textContent='Doplňte: '+err.join(', ')+'.';return}
+    f.querySelector('button').disabled=true;
+    const ok=await api('HRIS','POST /employees',S.set.dHRIS,'201 Created');
+    if(!ok){save();render();toast('HRIS je nedostupné, záznam se nepodařilo založit. Zkuste to později.','err');return}
+    const id='E'+(++S.seq.e);
+    const e={id,jmeno:v.jmeno.trim(),prijmeni:v.prijmeni.trim(),email:v.email.trim(),pozice:v.pozice,nastup:v.nastup,stav:'odkaz odeslán',narozeni:null,telefon:null,pojistovna:null,vytvoreno:now(),ulozeno:null,dokonceno:null,zadostOdkaz:null,hrisChyba:false,ticketChyba:false};
+    S.emps.push(e);aud('Zaměstnanec',id,'záznam','','založen v HRIS (totožnost ověřena)','W1',id);
+    const q={id:'Q'+id.slice(1),emp:id,token:tok(),platnost:now()+7*DAY,odeslano:null,stav:'rozpracovaný',opravy:0,zadost:false,chyby:[],opravitPole:[],tokenUsed:false,kontrolaMs:null};
+    S.qs.push(q);QM[q.id]={};aud('E-dotazník',q.id,'stav','','rozpracovaný (odkaz odeslán)','W1',id);
+    mail(e,'link','Vítejte! Vyplňte prosím vstupní dotazník',linkBody(e,q),q.token);
+    ui.sel=id;save();render();toast(`Odkaz odeslán na ${e.email}, platí do ${fd(q.platnost)}.`);
+  },
+  corr:f=>{
+    const q=S.qs.find(x=>x.id===f.dataset.id),e=emp(q.emp),fdta=new FormData(f),items=[];
+    F.forEach(x=>{if(fdta.get('f_'+x.k)) items.push({pole:x.k,popis:String(fdta.get('m_'+x.k)||'').trim()||'Zkontrolujte prosím tento údaj.'})});
+    const xf=fdta.get('xf');if(xf&&!items.some(i=>i.pole===xf)) items.push({pole:xf,popis:String(fdta.get('xm')||'').trim()||'Zkontrolujte prosím tento údaj.'});
+    if(!items.length) return toast('Označte alespoň jedno pole k opravě.','err');
+    items.forEach(i=>S.corr.push({id:'C'+(++S.seq.c),q:q.id,pole:i.pole,popis:i.popis,vytvoril:'W1',vytvoreno:now(),opraveno:null}));
+    q.zadost=true;q.opravy++;q.opravitPole=items.map(i=>i.pole);q.token=tok();q.platnost=now()+7*DAY;q.tokenUsed=false;
+    aud('E-dotazník',q.id,'žádost o opravu','',items.map(i=>fl(i.pole)).join(', '),'W1',e.id);
+    mail(e,'correction','Prosíme o opravu údajů v dotazníku',corrBody(e,q,items),q.token);
+    S.notifs.filter(n=>n.role==='HR'&&n.emp===e.id).forEach(n=>n.read=true);
+    save();render();toast(`Žádost o opravu odeslána (${items.length} ${pl(items.length,'pole','pole','polí')}).`);
+  },
+  edit:async f=>{
+    const e=emp(f.dataset.emp),v=Object.fromEntries(new FormData(f));
+    if(!v.jmeno.trim()||!v.prijmeni.trim()||!v.nastup) return toast('Vyplňte jméno, příjmení a datum nástupu.','err');
+    const ok=await api('HRIS',`PUT /employees/${e.id}`,S.set.dHRIS);
+    if(!ok){save();render();return toast('HRIS je nedostupné, změna se neuložila.','err')}
+    const lab={jmeno:'jméno',prijmeni:'příjmení',email:'osobní e-mail',pozice:'pozice',nastup:'datum nástupu'};let ch=0,posCh=false;
+    for(const k in lab){const nv=String(v[k]).trim();if(nv!==e[k]){aud('Zaměstnanec',e.id,lab[k],k==='pozice'?posOf(e[k]).nazev:e[k],k==='pozice'?posOf(nv).nazev:nv,'W1',e.id);if(k==='pozice')posCh=true;e[k]=nv;ch++}}
+    ui.edit=false;const t=tOf(e);
+    if(t){
+      if(posCh&&!t.technika&&t.stav!=='čeká na dodání'&&!devsOf(t).length){const b=pkgFor(e);t.balicek=b?b.id:null;t.standardni=!!(b&&b.std);t.chybi=[];aud('IT ticket',t.id,'balíček','',(b?b.nazev:'bez balíčku')+(t.standardni?' (standardní)':' (nestandardní)'),'sys',e.id)}
+      if(t.vraceno){aud('IT ticket',t.id,'vráceno HR',t.vraceno.pozn,'opraveno v HRIS','W1',e.id);t.vraceno=null;notify('IT',e.id,`HR opravilo údaje v HRIS – ticket ${t.id} je aktualizovaný.`)}
+      if(ch) await api('Helpdesk',`PUT /tickets/${t.id}`,S.set.dHD);
+    }
+    save();render();toast(ch?`Uloženo do HRIS (${ch} ${pl(ch,'změna','změny','změn')}).`:'Beze změn.');
+  },
+  ret:f=>{const t=tk(f.dataset.id),pozn=String(new FormData(f).get('pozn')||'').trim();if(!pozn) return toast('Napište, který údaj je chybný.','err');
+    t.vraceno={pozn,ts:now()};t.vraceni=(t.vraceni||0)+1;ui.retForm=false;aud('IT ticket',t.id,'vráceno HR','',pozn,'W2',t.emp);save();render();notify('HR',t.emp,`IT vrátilo údaje ${nm(emp(t.emp))} k opravě: ${pozn}`);save()},
+  order:f=>{const t=tk(f.dataset.id),items=String(new FormData(f).get('items')||'').split(',').map(s=>s.trim()).filter(Boolean);if(!items.length) return toast('Zadejte, co objednat.','err');hwOrder(t,items)},
+  hand:f=>{const t=tk(f.dataset.id),v=Object.fromEntries(new FormData(f)),ts=new Date(v.ts).getTime();if(!v.acc) return toast('Potvrďte, že byly předány i přístupy.','err');if(isNaN(ts)) return toast('Zadejte čas předání.','err');handover(t,ts)},
+  inv:async f=>{
+    const e=emp(f.dataset.emp),v=Object.fromEntries(new FormData(f)),ts=new Date(`${v.d}T${v.t||'08:00'}`).getTime();
+    if(isNaN(ts)) return toast('Zadejte datum a čas.','err');
+    await api('Kalendář','POST /calendar/events',false,'201 Created');
+    let ev=evOf(e,BOZP);
+    if(ev){aud('Událost onboardingu',ev.id,'termín',fdt(ev.termin),fdt(ts),'W3',e.id);ev.termin=ts;ev.presunuto++;ev.stav='pozváno';ev.misto=v.misto;ev.koord=v.koord}
+    else{ev={id:'V'+(++S.seq.v),emp:e.id,typ:BOZP,termin:ts,misto:v.misto,koord:v.koord,stav:'pozváno',absolvovano:null,presunuto:0};S.events.push(ev);aud('Událost onboardingu',ev.id,'stav','','pozváno','W3',e.id)}
+    if(v.koord!=='W3') aud('Událost onboardingu',ev.id,'vede','Lucie Dvořáková',wname(v.koord)+' (zástupce, pozvánka přeposlána)','W3',e.id);
+    mail(e,'invite','Pozvánka: BOZP a seznámení s pracovištěm',invBody(e,ev),ev.id,`${wname(v.koord)} <kalendar@firma.example>`);
+    S.notifs.filter(n=>n.role==='Koordinátor'&&n.emp===e.id).forEach(n=>n.read=true);
+    save();render();toast(`Pozvánka na ${fdt(ts)} je ve sdíleném kalendáři a odešla zaměstnanci.`);
+  },
+  q:async f=>{
+    const q=S.qs.find(x=>x.id===f.dataset.id);if(!q||q.tokenUsed||now()>q.platnost) return render();
+    const corr=q.stav==='k opravě'&&q.zadost,allowed=corr?q.opravitPole:F.map(x=>x.k),vals=readQ(f);let first=null;
+    F.forEach(x=>{if(!allowed.includes(x.k)) return;const empty=x.t==='check'?!vals[x.k]:!String(vals[x.k]||'').trim(),w=$('#w-'+x.k),m=$('#m-'+x.k);
+      if(empty){w.classList.add('bad');m.textContent='Vyplňte prosím toto pole.';first=first||x.k}});
+    if(first){$('#qerr').textContent='Dotazník nejde odeslat – vyplňte zvýrazněná povinná pole.';$('#q-'+first).focus();return}
+    f.querySelector('button.pri').disabled=true;
+    await submitQ(q,vals);
+  },
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b) return;const fn=ACT[b.dataset.act];if(fn){ev.preventDefault();fn(b.dataset,b)}});
+document.addEventListener('submit',ev=>{const f=ev.target.closest('form[data-form]');if(!f) return;ev.preventDefault();const fn=FORMS[f.dataset.form];if(fn) fn(f)});
+document.addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.id==='pick'){ui.sel=t.value;ui.edit=false;ui.retForm=false;render()}
+  else if(t.id==='mbox'){ui.mailbox=t.value;ui.mail=null;ui.q=null;ui.qDone=null;render()}
+  else if(t.id==='auditEmp'){ui.auditEmp=t.value;render()}
+  else if(t.dataset&&t.dataset.sim){S.set[t.dataset.sim]=t.checked;save();render();toast(`${t.parentElement.textContent.trim()}: ${t.checked?'zapnuto':'vypnuto'}`)}
+});
+let draftT;
+document.addEventListener('input',ev=>{
+  const f=ev.target.closest&&ev.target.closest('form[data-form="q"]');if(!f) return;
+  const w=ev.target.closest('.f,.ck');
+  if(w&&w.classList.contains('bad')&&$('#m-'+w.id.slice(2))&&$('#m-'+w.id.slice(2)).textContent==='Vyplňte prosím toto pole.'){w.classList.remove('bad');$('#m-'+w.id.slice(2)).textContent=''}
+  clearTimeout(draftT);
+  draftT=setTimeout(async()=>{const q=S.qs.find(x=>x.id===f.dataset.id);if(!q||q.tokenUsed||!document.body.contains(f)) return;await qset(q,{draft:readQ(f)});const s=$('#qsave');if(s) s.textContent='rozpracováno, uloženo '+ft(now())},500);
+});
+new ResizeObserver(()=>drawRoute(false)).observe($('#route'));
+
+async function start(hot){
+  let st=null;
+  if(hot&&hot.S) st=hot.S;
+  else{try{st=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){st=null}}
+  S=st&&st.v===1?st:seed();
+  await initCrypto();
+  await hydrate();
+  if(S.ui){ui.role=S.ui.role||'HR';ui.sel=S.ui.sel}
+  save();render();
+}
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({S}))}catch(e){}
+if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(start);
+else start(window.claude&&window.claude.hot&&window.claude.hot.data||{});
+}
+</script>
+</body>
+</html>
