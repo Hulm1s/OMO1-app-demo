@@ -614,7 +614,7 @@ function stations(e){
   P('hw','Technika','IT',!t?'todo':t.technika?'done':t.stav==='čeká na dodání'?'wait':'act',t&&t.stav==='čeká na dodání'?'Čeká se na dodání objednané techniky.':t&&t.standardni&&!t.chybi.length?`Správce IT připraví techniku ze skladu (balíček ${b?b.nazev:''}).`:(t&&devsOf(t).length?'Správce IT označí dodanou techniku jako připravenou.':'Správce IT objedná nestandardní techniku.'),'IT');
   P('notify','Oznámení','Systém',t&&t.pripraveno?'done':'todo');
   P('handover','Předání','IT',t&&t.predano?'done':t&&t.stav==='připraveno'?'act':'todo','Nový zaměstnanec si vyzvedne techniku, IT zaznamená předání.','IT');
-  P('training','Školení','Koordinátor',tr?'done':t&&t.predano?'act':'todo','Koordinátor provede školení k systémům.','Koordinátor');
+  P('training','Školení','Koordinátor',tr?'done':t&&t.predano&&ev&&ev.stav==='absolvováno'?'act':'todo','Koordinátor provede školení k systémům.','Koordinátor');
   P('done','Připraven','k práci',e.stav==='dokončen'?'done':tr?'act':'todo','Koordinátor označí nástup jako dokončený.','Koordinátor');
   return L;
 }
@@ -800,7 +800,8 @@ function koDetail(e){
   if(!v) bz=`<p class="sm mut" style="margin-bottom:10px">Výchozí termín je první den nástupu. Když v ten den nejste k dispozici, určete zástupce.</p>${invForm}`;
   else if(v.stav==='odmítnuto') bz=`<div class="alert err">Zaměstnanec termín ${fdt(v.termin)} odmítl. Navrhněte jiný.</div>${invForm}`;
   else bz=`<dl class="dl">${row('Termín',fdt(v.termin)+(later?' '+chip('odloženo','wait'):''))}${row('Místo',esc(v.misto))}${row('Vede',esc(wname(v.koord)))}${row('Stav',chip(v.stav,EK[v.stav]))}</dl>${v.stav==='pozváno'?'<p class="sm mut">Čeká na potvrzení zaměstnancem.</p>':v.stav==='potvrzeno'?`<button class="btn pri sm" data-act="bozpDone" data-id="${v.id}">Zaznamenat absolvování BOZP a orientace</button>`:`<p class="sm">Absolvováno ${fdt(v.absolvovano)}.</p>`}`;
-  const trH=tr?`<p class="sm">Absolvováno ${fdt(tr.absolvovano)}.</p>`:t&&t.stav==='předáno'?`<p class="sm mut" style="margin-bottom:10px">Technika je předaná, školení může začít.</p><button class="btn pri sm" data-act="trainDone" data-emp="${e.id}">Zaznamenat absolvování školení</button>`:`<div class="alert wait">Školení čeká na předání techniky (ticket: ${t?esc(t.stav):'zatím nevznikl'}). BOZP a orientace na tom nezávisí.</div>`;
+  const hwOk=t&&t.stav==='předáno',bzOk=v&&v.stav==='absolvováno';
+  const trH=tr?`<p class="sm">Absolvováno ${fdt(tr.absolvovano)}.</p>`:hwOk&&bzOk?`<p class="sm mut" style="margin-bottom:10px">Technika je předaná a BOZP proběhlo, školení může začít.</p><button class="btn pri sm" data-act="trainDone" data-emp="${e.id}">Zaznamenat absolvování školení</button>`:`<div class="alert wait">Školení čeká na ${[hwOk?'':`předání techniky (ticket: ${t?esc(t.stav):'zatím nevznikl'})`,bzOk?'':'absolvování BOZP a seznámení s pracovištěm'].filter(Boolean).join(' a ')}. BOZP a orientace na technice nezávisí.</div>`;
   const fin=e.stav==='dokončen'?`<p class="sm">Nástup dokončen ${fdt(e.dokonceno)}. Zaměstnanec je připraven k výkonu práce.</p>`:tr?`<button class="btn pri sm" data-act="finish" data-emp="${e.id}">Označit nástup jako dokončený</button>`:'<p class="sm mut">Až po školení k systémům.</p>';
   return `<section class="card"><div class="ch"><h3>${esc(nm(e))}</h3><span class="mut sm">${esc(p.nazev)} · nástup ${fd(e.nastup)}</span><span class="tags">${tag('FR08')}${tag('FR13')}${tag('NFR03')}</span></div>
   <p class="note" style="margin:0 0 12px">${LOCK}<span>Jako koordinátor vidíte jen jméno, pozici a termíny.</span></p>
@@ -959,7 +960,7 @@ const ACT={
   manualTicket:d=>createTicket(emp(d.emp),true),
   itAll:()=>{ui.itAll=!ui.itAll;render()},
   bozpDone:d=>{const v=S.events.find(x=>x.id===d.id);v.stav='absolvováno';v.absolvovano=now();aud('Událost onboardingu',v.id,'stav','potvrzeno','absolvováno','W3',v.emp);save();render();toast('BOZP a seznámení s pracovištěm zaznamenáno.')},
-  trainDone:d=>{const e=emp(d.emp),t=tOf(e);if(!t||t.stav!=='předáno') return toast('Školení může začít až po předání techniky.','err');const v={id:'V'+(++S.seq.v),emp:e.id,typ:TRN,termin:now(),misto:'Školicí místnost 2.10',koord:'W3',stav:'absolvováno',absolvovano:now(),presunuto:0};S.events.push(v);aud('Událost onboardingu',v.id,'stav','','absolvováno (školení k systémům)','W3',e.id);save();render()},
+  trainDone:d=>{const e=emp(d.emp),t=tOf(e),bz=evOf(e,BOZP);if(!t||t.stav!=='předáno') return toast('Školení může začít až po předání techniky.','err');if(!bz||bz.stav!=='absolvováno') return toast('Školení může začít až po absolvování BOZP a seznámení s pracovištěm.','err');const v={id:'V'+(++S.seq.v),emp:e.id,typ:TRN,termin:now(),misto:'Školicí místnost 2.10',koord:'W3',stav:'absolvováno',absolvovano:now(),presunuto:0};S.events.push(v);aud('Událost onboardingu',v.id,'stav','','absolvováno (školení k systémům)','W3',e.id);save();render()},
   finish:d=>{const e=emp(d.emp),old=e.stav;e.stav='dokončen';e.dokonceno=now();aud('Zaměstnanec',e.id,'stav nástupu',old,'dokončen','W3',e.id);save();render();toast(`Nástup ${nm(e)} je dokončený.`)},
   note:d=>{const n=S.notifs.find(x=>x.id===d.id);n.read=true;ui.sel=n.emp;save();render()},
   openMail:d=>{ui.mail=d.id;ui.q=null;ui.qDone=null;const m=S.mails.find(x=>x.id===d.id);if(m)m.read=true;save();render()},
